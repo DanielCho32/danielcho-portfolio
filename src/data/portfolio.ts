@@ -3,6 +3,7 @@ export interface Project {
   summary: string;
   note?: string;
   category: "Web" | "Systems" | "AI" | "Tools";
+  preview?: "nba" | "systems" | "web" | "ai" | "tools";
   year: string;
   stack: string[];
   githubUrl?: string;
@@ -73,6 +74,17 @@ export const portfolio = {
   },
 
   projects: [
+    {
+      title: "NBA Sports Betting Model",
+      summary:
+        "Built a data-driven NBA betting analytics tool that pulls game and player stats, compares model win probabilities against live sportsbook odds, and flags positive-EV lines.",
+      note: "Backtested across historical NBA seasons",
+      category: "AI",
+      preview: "nba",
+      year: "2026",
+      stack: ["Python", "Pandas", "Scikit-learn", "SQL"],
+      githubUrl: "https://github.com/DanielCho32",
+    },
     {
       title: "Task Scheduler & Worker Queue",
       summary:

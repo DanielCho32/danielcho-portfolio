@@ -1,6 +1,44 @@
 import type { Project } from "@/data/portfolio";
 
-export function ProjectPreview({ category }: { category: Project["category"] }) {
+export function ProjectPreview({
+  category,
+  preview,
+}: {
+  category: Project["category"];
+  preview?: Project["preview"];
+}) {
+  if (preview === "nba") {
+    return (
+      <div className="relative flex h-44 w-full items-center justify-center overflow-hidden rounded-lg border border-[var(--rule)] bg-[#efe6db] p-5 dark:bg-[#211c17]">
+        <div className="w-full max-w-[274px] rounded-md border border-[var(--rule)] bg-[var(--paper-card)] p-3.5 shadow-xs transition-transform duration-500 ease-out group-hover:-translate-y-1">
+          <div className="flex items-center justify-between font-mono-note text-[10px] text-[var(--ink-faint)]">
+            <span>NBA · SLATE MODEL</span>
+            <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 font-medium text-[var(--accent)]">
+              +4.2% EV
+            </span>
+          </div>
+          <div className="mt-2.5 flex items-baseline justify-between text-xs font-medium text-[var(--ink)]">
+            <span>TOR @ BOS</span>
+            <span className="font-mono-note text-[11px] text-[var(--ink-muted)]">
+              Model 61.4% · Book 57.2%
+            </span>
+          </div>
+          <div className="mt-2.5 space-y-1.5">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--paper-soft)]">
+              <div className="h-full w-[61%] rounded-full bg-[var(--accent)]" />
+            </div>
+            <div className="flex items-center justify-between font-mono-note text-[10px] text-[var(--ink-faint)]">
+              <span>edge: moneyline</span>
+              <span className="text-emerald-700 dark:text-emerald-400">
+                kelly 1.8u
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (category === "Systems") {
     return (
       <div className="relative flex h-44 w-full items-center justify-center overflow-hidden rounded-lg border border-[var(--rule)] bg-[#ece7dc] p-5 dark:bg-[#1e1c18]">

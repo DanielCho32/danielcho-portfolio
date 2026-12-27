@@ -58,7 +58,10 @@ export function ProjectsSection() {
         {filtered.map((project, idx) => (
           <Reveal key={project.title} delay={idx * 70}>
             <article className="group flex flex-col">
-              <ProjectPreview category={project.category} />
+              <ProjectPreview
+                category={project.category}
+                preview={project.preview}
+              />
 
               <div className="mt-4 flex items-baseline justify-between gap-3">
                 <h3 className="text-lg font-medium tracking-tight text-[var(--ink)]">
