@@ -2,37 +2,88 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --paper: #f6f3ec;
+  --paper-soft: #ede8dd;
+  --ink: #1a1816;
+  --ink-muted: #5c564e;
+  --ink-faint: #8a8277;
+  --rule: #e2dcd0;
+  --accent: #b84a27;
+  --accent-soft: #f3e0d6;
+}
+
+.dark {
+  --paper: #141311;
+  --paper-soft: #1d1b18;
+  --ink: #ede9e0;
+  --ink-muted: #a69f94;
+  --ink-faint: #756f66;
+  --rule: #282521;
+  --accent: #e07a5f;
+  --accent-soft: #2e1e19;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    background-color: var(--paper);
+    color: var(--ink);
   }
 
   body {
+    background-color: var(--paper);
+    color: var(--ink);
     font-family:
-      "Inter",
+      "DM Sans",
       -apple-system,
       BlinkMacSystemFont,
       "Segoe UI",
-      Roboto,
-      Helvetica,
-      Arial,
       sans-serif;
+    font-feature-settings: "ss01" on, "cv01" on;
   }
 
-  code,
-  pre,
-  .font-mono {
-    font-family:
-      "JetBrains Mono",
-      ui-monospace,
-      SFMono-Regular,
-      Menlo,
-      Monaco,
-      Consolas,
-      monospace;
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--ink);
   }
+}
+
+.font-serif-editorial {
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+}
+
+.font-mono-note {
+  font-family:
+    "JetBrains Mono",
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+
+/* Very subtle warm paper grain */
+.paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
+}
+
+/* Understated editorial inline link */
+.link-editorial {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  transition:
+    color 160ms ease,
+    text-decoration-color 160ms ease;
+}
+
+.link-editorial:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
 }
 
 @media print {
@@ -42,8 +93,9 @@
     display: none !important;
   }
 
-  body {
+  body,
+  html {
     background: #ffffff !important;
-    color: #09090b !important;
+    color: #111111 !important;
   }
 }

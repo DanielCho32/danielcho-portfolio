@@ -1,4 +1,4 @@
-import { ArrowDownRight, FileText, Github, Linkedin, Mail, MapPin } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { portfolio } from "@/data/portfolio";
 import { Navbar } from "@/components/Navbar";
 import { ProjectsSection } from "@/components/ProjectsSection";
@@ -10,157 +10,108 @@ export default function HomePage() {
     <div className="flex min-h-screen flex-col">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6">
-        {/* Hero */}
-        <section className="pb-20 pt-20 sm:pt-28">
-          <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-            </span>
-            {portfolio.hero.availability}
-          </div>
-
-          <h1 className="mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-zinc-950 sm:text-5xl sm:leading-[1.12] dark:text-zinc-50">
-            {portfolio.hero.name}
-            <span className="block text-zinc-500 dark:text-zinc-400">
-              {portfolio.hero.headline}
+      <main className="mx-auto w-full max-w-[700px] flex-1 px-6">
+        {/* Intro */}
+        <section className="pt-14 pb-14 sm:pt-20">
+          <h1 className="font-serif-editorial text-4xl font-medium tracking-tight text-[var(--ink)] sm:text-[44px]">
+            <span className="relative inline-block">
+              {portfolio.person.name}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 210 12"
+                fill="none"
+                className="pointer-events-none absolute -bottom-1.5 left-0 w-full text-[var(--accent)] opacity-75"
+              >
+                <path
+                  d="M2 8.5C44 3.2 126 2.1 208 6.8"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                />
+              </svg>
             </span>
           </h1>
 
-          <p className="mt-6 max-w-2xl text-base leading-relaxed text-zinc-600 sm:text-lg dark:text-zinc-400">
-            {portfolio.hero.subheadline}
+          <p className="font-serif-editorial mt-3 text-xl italic text-[var(--ink-muted)]">
+            {portfolio.person.tagline}
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a
-              href="#projects"
-              className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-5 py-2.5 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-            >
-              View projects
-              <ArrowDownRight className="h-4 w-4" />
-            </a>
-            <a
-              href="#resume"
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-5 py-2.5 text-sm font-medium text-zinc-800 transition-colors hover:border-zinc-300 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-700 dark:hover:bg-zinc-800"
-            >
-              <FileText className="h-4 w-4" />
-              Resume
-            </a>
+          <div className="mt-7 space-y-4 text-[16px] leading-[1.7] text-[var(--ink-muted)]">
+            {portfolio.person.intro.map((paragraph, idx) => (
+              <p key={idx}>{paragraph}</p>
+            ))}
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center gap-5 text-sm text-zinc-500 dark:text-zinc-400">
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="h-4 w-4" />
-              {portfolio.hero.location}
-            </span>
+          {/* Direct links */}
+          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
+            <a
+              href={portfolio.person.resumeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-editorial inline-flex items-center gap-1 font-medium"
+            >
+              Resume PDF
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
             <a
               href={portfolio.contact.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-zinc-950 dark:hover:text-zinc-50"
+              className="link-editorial inline-flex items-center gap-1"
             >
-              <Github className="h-4 w-4" />
               GitHub
+              <ArrowUpRight className="h-3.5 w-3.5" />
             </a>
             <a
               href={portfolio.contact.linkedin}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-zinc-950 dark:hover:text-zinc-50"
+              className="link-editorial inline-flex items-center gap-1"
             >
-              <Linkedin className="h-4 w-4" />
               LinkedIn
+              <ArrowUpRight className="h-3.5 w-3.5" />
             </a>
             <a
               href={`mailto:${portfolio.contact.email}`}
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-zinc-950 dark:hover:text-zinc-50"
+              className="link-editorial"
             >
-              <Mail className="h-4 w-4" />
               {portfolio.contact.email}
             </a>
           </div>
-        </section>
 
-        {/* About */}
-        <section
-          id="about"
-          className="scroll-mt-24 border-t border-zinc-200/80 py-20 dark:border-zinc-800/80"
-        >
-          <p className="font-mono text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-            01 / About
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl dark:text-zinc-50">
-            About me
-          </h2>
-
-          <div className="mt-8 grid gap-10 md:grid-cols-12">
-            <div className="space-y-4 text-base leading-relaxed text-zinc-600 md:col-span-7 dark:text-zinc-400">
-              {portfolio.about.paragraphs.map((paragraph, idx) => (
-                <p key={idx}>{paragraph}</p>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 self-start md:col-span-5">
-              {portfolio.about.quickFacts.map((fact) => (
+          {/* Currently / margin note */}
+          <div className="mt-10 border-l-2 border-[var(--accent)] pl-4">
+            <p className="font-mono-note text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
+              Currently
+            </p>
+            <dl className="mt-2 space-y-1.5 text-sm">
+              {portfolio.person.currently.map((item) => (
                 <div
-                  key={fact.label}
-                  className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60"
+                  key={item.label}
+                  className="flex flex-col sm:flex-row sm:gap-2"
                 >
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                    {fact.label}
-                  </p>
-                  <p className="mt-1 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                    {fact.value}
-                  </p>
+                  <dt className="shrink-0 text-[var(--ink-faint)]">
+                    {item.label}:
+                  </dt>
+                  <dd className="text-[var(--ink)]">{item.value}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
           </div>
         </section>
 
-        {/* Projects */}
         <ProjectsSection />
-
-        {/* Resume (Experience, Education, Skills) */}
         <ResumeSection />
-
-        {/* Contact */}
         <ContactSection />
       </main>
 
-      <footer className="border-t border-zinc-200/80 py-8 dark:border-zinc-800/80">
-        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-6 text-xs text-zinc-500 sm:flex-row dark:text-zinc-400">
-          <p>
-            © {new Date().getFullYear()} {portfolio.hero.name} · dcho.ca
-          </p>
-          <div className="flex items-center gap-4">
-            <a
-              href="#about"
-              className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-            >
-              About
-            </a>
-            <a
-              href="#projects"
-              className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-            >
-              Projects
-            </a>
-            <a
-              href="#resume"
-              className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-            >
-              Resume
-            </a>
-            <a
-              href="#"
-              className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-            >
-              Back to top ↑
-            </a>
-          </div>
-        </div>
+      <footer className="mx-auto flex w-full max-w-[700px] items-center justify-between border-t border-[var(--rule)] px-6 py-8 text-xs text-[var(--ink-faint)]">
+        <p>
+          {portfolio.person.name} · {portfolio.person.location}
+        </p>
+        <a href="#" className="transition-colors hover:text-[var(--ink)]">
+          Top ↑
+        </a>
       </footer>
     </div>
   );

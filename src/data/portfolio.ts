@@ -1,12 +1,10 @@
 export interface Project {
   title: string;
-  tagline: string;
-  description: string;
-  category: "Web" | "Systems" | "AI / ML" | "Tools";
+  summary: string;
+  note?: string;
+  category: "Web" | "Systems" | "AI" | "Tools";
   year: string;
-  tech: string[];
-  featured?: boolean;
-  metrics?: string;
+  stack: string[];
   githubUrl?: string;
   liveUrl?: string;
 }
@@ -18,7 +16,6 @@ export interface ExperienceItem {
   location: string;
   period: string;
   highlights: string[];
-  tech: string[];
 }
 
 export interface EducationItem {
@@ -36,102 +33,85 @@ export interface SkillGroup {
 
 /**
  * ============================================================================
- * EDIT YOUR PORTFOLIO CONTENT HERE
- * Update the fields below to customize everything on dcho.ca.
- * To add your downloadable PDF resume, place your file at: public/resume.pdf
+ * EDIT YOUR SITE CONTENT HERE
+ * Swap in your own bio, projects, resume, and links whenever you're ready.
+ * Drop your PDF resume at: public/resume.pdf
  * ============================================================================
  */
 export const portfolio = {
   meta: {
     siteUrl: "https://dcho.ca",
-    title: "Daniel Cho — Software Engineer",
+    title: "Daniel Cho",
     description:
-      "Personal portfolio, projects, and resume of Daniel Cho. Software engineer focused on building clean, reliable, user-centered applications.",
+      "Daniel Cho — software developer, student, and builder. Projects, experience, and notes.",
   },
 
-  hero: {
+  person: {
     name: "Daniel Cho",
-    initials: "DC",
-    role: "Software Engineer",
+    handle: "dcho.ca",
+    tagline: "Software developer & CS student",
     location: "Canada",
-    availability: "Open to 2027 SWE roles & internships",
-    headline: "Building fast, thoughtful software with clarity and craft.",
-    subheadline:
-      "I'm a computer science student and software developer interested in full-stack engineering, distributed systems, and developer tools. Replace this intro with your own story anytime in src/data/portfolio.ts.",
     resumeUrl: "/resume.pdf",
+    intro: [
+      "I'm Daniel—a computer science student and developer who likes building small, fast tools and clean web apps that feel good to use.",
+      "Right now this page is a living notebook for my projects and resume while I look for software engineering internships and new-grad roles. Edit this intro anytime in src/data/portfolio.ts.",
+    ],
+    currently: [
+      { label: "Looking for", value: "2027 SWE internships & new-grad roles" },
+      { label: "Tinkering with", value: "TypeScript, systems programming, and web tooling" },
+      { label: "Based in", value: "Canada (open to relocating)" },
+    ],
   },
 
   contact: {
     email: "hello@dcho.ca",
     github: "https://github.com/DanielCho32",
     linkedin: "https://linkedin.com/in/yourusername",
-    x: "", // Optional: add your X/Twitter URL or leave empty to hide
-    ctaHeading: "Let's connect",
-    ctaBody:
-      "I'm currently exploring software engineering opportunities and always happy to chat about interesting problems, side projects, or internships.",
-  },
-
-  about: {
-    paragraphs: [
-      "Hi, I'm Daniel. I enjoy turning ambiguous problems into clean, well-engineered software. Whether I'm designing an intuitive frontend, optimizing backend APIs, or shipping a small CLI tool, I care about readable code and great user experience.",
-      "Outside of coursework and coding, you can use this space to share what drives you—hackathons, open-source contributions, hobbies, or the kinds of teams and technical challenges you're excited to work on next.",
-    ],
-    quickFacts: [
-      { label: "Focus", value: "Full-Stack & Systems" },
-      { label: "Location", value: "Canada (Open to Relocate)" },
-      { label: "Status", value: "Actively Interviewing" },
-      { label: "Domain", value: "dcho.ca" },
-    ],
+    x: "", // Optional: add your X/Twitter URL or leave empty
+    closingNote:
+      "If you're hiring, want to talk shop, or just want to say hi, send me an email—I read everything.",
   },
 
   projects: [
     {
-      title: "Project One — Cloud Task Scheduler",
-      tagline: "Distributed job queue with real-time observability dashboard.",
-      description:
-        "Built a fault-tolerant task runner supporting cron schedules, exponential backoff retries, and live execution logs. Designed for low-latency visibility across worker nodes.",
+      title: "Task Scheduler & Worker Queue",
+      summary:
+        "A distributed job runner with cron scheduling, retry backoff, and a live log viewer so you can actually see what broke at 2 a.m.",
+      note: "Benchmarked around 10k jobs/min locally",
       category: "Systems",
       year: "2026",
-      tech: ["TypeScript", "Go", "PostgreSQL", "Redis", "Docker"],
-      featured: true,
-      metrics: "10k+ jobs/min benchmarked",
+      stack: ["Go", "TypeScript", "PostgreSQL", "Redis"],
       githubUrl: "https://github.com/DanielCho32/project-one",
       liveUrl: "https://dcho.ca",
     },
     {
-      title: "Project Two — Course Planner & Degree Audit",
-      tagline: "Interactive prerequisite graph and schedule builder for students.",
-      description:
-        "Created a web app that parses university course catalogs into a visual dependency graph, detects timetable conflicts, and exports schedules directly to iCal.",
+      title: "Course Graph & Timetable Planner",
+      summary:
+        "Parses university course catalogs into a visual prerequisite map, flags schedule conflicts, and exports straight to Apple/Google Calendar.",
+      note: "Used by ~500 students during registration week",
       category: "Web",
       year: "2026",
-      tech: ["Next.js", "React", "Tailwind CSS", "SQLite"],
-      featured: true,
-      metrics: "500+ active students",
+      stack: ["Next.js", "React", "SQLite"],
       githubUrl: "https://github.com/DanielCho32/project-two",
       liveUrl: "https://dcho.ca",
     },
     {
-      title: "Project Three — Semantic Code Search",
-      tagline: "Local-first natural language search over Git repositories.",
-      description:
-        "Indexed AST code chunks with vector embeddings to let developers query unfamiliar codebases in plain English without sending source code to external servers.",
-      category: "AI / ML",
+      title: "Local Code Search",
+      summary:
+        "Natural-language search over local Git repos using AST chunking and embeddings—runs offline without shipping your code anywhere.",
+      note: "~120ms median query time on medium repos",
+      category: "AI",
       year: "2025",
-      tech: ["Python", "FastAPI", "Tree-sitter", "React"],
-      featured: false,
-      metrics: "<120ms median query latency",
+      stack: ["Python", "FastAPI", "Tree-sitter"],
       githubUrl: "https://github.com/DanielCho32/project-three",
     },
     {
-      title: "Project Four — Dotfiles & Dev CLI",
-      tagline: "Zero-dependency CLI for bootstrapping dev environments.",
-      description:
-        "Automated shell, editor, and Git configuration across macOS and Linux machines with idempotent sync and dry-run diffs.",
+      title: "Dotfiles Bootstrap CLI",
+      summary:
+        "A tiny zero-dependency CLI to sync my shell, editor, and Git config onto a fresh Mac or Linux box without breaking existing files.",
       category: "Tools",
       year: "2025",
-      tech: ["Rust", "Shell", "GitHub Actions"],
-      featured: false,
+      stack: ["Rust", "Shell"],
       githubUrl: "https://github.com/DanielCho32/project-four",
     },
   ] as Project[],
@@ -141,25 +121,23 @@ export const portfolio = {
       role: "Software Engineering Intern",
       company: "Company Name",
       companyUrl: "https://example.com",
-      location: "Toronto, ON (Hybrid)",
-      period: "May 2026 — Aug 2026",
+      location: "Toronto, ON",
+      period: "May — Aug 2026",
       highlights: [
-        "Engineered a core feature end-to-end across the React frontend and REST/GraphQL API, improving user workflow completion by XX%.",
-        "Reduced p95 endpoint latency from 420ms to 140ms by introducing composite database indexes and request-level caching.",
-        "Wrote automated integration tests and collaborated in weekly design reviews with senior engineers and product designers.",
+        "Built and shipped an end-to-end feature across the React frontend and backend API.",
+        "Cut p95 endpoint latency from 420ms to 140ms by adding composite indexes and request caching.",
+        "Paired with designers and senior engineers on code reviews and integration tests.",
       ],
-      tech: ["TypeScript", "React", "Node.js", "PostgreSQL"],
     },
     {
       role: "Undergraduate Teaching Assistant",
-      company: "University Department of Computer Science",
-      location: "City, Province",
-      period: "Sep 2025 — Apr 2026",
+      company: "Department of Computer Science",
+      location: "Your University",
+      period: "2025 — 2026",
       highlights: [
-        "Led weekly lab sessions and office hours for 120+ students covering data structures, algorithms, and software design.",
-        "Built automated grading scripts that cut assignment turnaround time in half while giving clearer feedback on edge cases.",
+        "Ran weekly labs and office hours for 120+ students in data structures and algorithms.",
+        "Wrote grading scripts that cut assignment turnaround time in half and gave clearer edge-case feedback.",
       ],
-      tech: ["Python", "C++", "Git", "Linux"],
     },
   ] as ExperienceItem[],
 
@@ -168,11 +146,10 @@ export const portfolio = {
       degree: "B.Sc. in Computer Science",
       school: "Your University Name",
       location: "City, Province",
-      period: "Expected Graduation: May 2027",
+      period: "2023 — 2027",
       details: [
-        "GPA: X.X / 4.0 (Optional — remove or update)",
-        "Relevant Coursework: Data Structures & Algorithms, Operating Systems, Databases, Computer Networks, Software Engineering",
-        "Activities: Computer Science Society, Hackathon Organizer",
+        "Coursework: Data Structures & Algorithms, Operating Systems, Databases, Computer Networks, Software Engineering",
+        "Campus: Computer Science Society, Hackathon Organizer",
       ],
     },
   ] as EducationItem[],
@@ -180,15 +157,15 @@ export const portfolio = {
   skills: [
     {
       label: "Languages",
-      items: ["TypeScript", "JavaScript", "Python", "Go", "C / C++", "SQL", "HTML / CSS"],
+      items: ["TypeScript", "JavaScript", "Python", "Go", "C / C++", "SQL"],
     },
     {
-      label: "Frameworks & Libraries",
-      items: ["React", "Next.js", "Node.js", "Tailwind CSS", "FastAPI", "Express"],
+      label: "Web & Backend",
+      items: ["React", "Next.js", "Node.js", "Tailwind CSS", "FastAPI", "PostgreSQL", "Redis"],
     },
     {
-      label: "Infrastructure & Tools",
-      items: ["Git", "Docker", "PostgreSQL", "Redis", "Linux", "Cloudflare Pages", "GitHub Actions"],
+      label: "Tools & Infra",
+      items: ["Git", "Docker", "Linux", "Cloudflare", "GitHub Actions"],
     },
   ] as SkillGroup[],
 } as const;
