@@ -40,6 +40,15 @@ const BACKTEST_DATA: Record<ThresholdKey, BacktestSeries> = {
   },
 };
 
+const CALIBRATION_BINS = [
+  { pred: 0.35, actual: 0.34 },
+  { pred: 0.45, actual: 0.46 },
+  { pred: 0.55, actual: 0.57 },
+  { pred: 0.65, actual: 0.64 },
+  { pred: 0.75, actual: 0.76 },
+  { pred: 0.85, actual: 0.83 },
+];
+
 const SAMPLE_SLATE = [
   { matchup: "TOR @ BOS", market: "BOS ML", model: "61.4%", implied: "57.2%", edge: "+4.2%" },
   { matchup: "DEN @ LAL", market: "DEN -2.5", model: "56.8%", implied: "52.4%", edge: "+4.4%" },
@@ -47,12 +56,13 @@ const SAMPLE_SLATE = [
 ];
 
 export function NbaBettingDemo() {
+  const [view, setView] = useState<"backtest" | "calibration">("backtest");
   const [threshold, setThreshold] = useState<ThresholdKey>("4");
   const series = BACKTEST_DATA[threshold];
 
   const W = 320;
   const H = 128;
-  const padX = 12;
+  const padX = 16;
   const padY = 14;
 
   const allVals = [...series.units, ...series.baseline];
@@ -67,21 +77,55 @@ export function NbaBettingDemo() {
   const zeroY = toY(0);
 
   const modelPath = series.units
-    .map((v, i) => `${i === 0 ? "M" : "L"} ${toX(i, series.units.length).toFixed(1)} ${toY(v).toFixed(1)}`)
+    .map(
+      (v, i) =>
+        `${i === 0 ? "M" : "L"} ${toX(i, series.units.length).toFixed(1)} ${toY(v).toFixed(1)}`
+    )
     .join(" ");
 
   const baselinePath = series.baseline
-    .map((v, i) => `${i === 0 ? "M" : "L"} ${toX(i, series.baseline.length).toFixed(1)} ${toY(v).toFixed(1)}`)
+    .map(
+      (v, i) =>
+        `${i === 0 ? "M" : "L"} ${toX(i, series.baseline.length).toFixed(1)} ${toY(v).toFixed(1)}`
+    )
     .join(" ");
 
   const finalUnits = series.units[series.units.length - 1];
 
+  // Calibration plot projection [0.25..0.90]
+  const calToX = (p: number) => padX + ((p - 0.25) / 0.65) * (W - padX * 2);
+  const calToY = (p: number) => H - padY - ((p - 0.25) / 0.65) * (H - padY * 2);
+  const calPath = CALIBRATION_BINS.map(
+    (b, i) => `${i === 0 ? "M" : "L"} ${calToX(b.pred).toFixed(1)} ${calToY(b.actual).toFixed(1)}`
+  ).join(" ");
+
   return (
     <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono-clean text-[11px] font-medium uppercase tracking-wider text-[var(--ink-faint)]">
-          Illustrative Backtest · Filter by Edge
-        </span>
+        <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-[11px]">
+          <button
+            type="button"
+            onClick={() => setView("backtest")}
+            className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+              view === "backtest"
+                ? "bg-[var(--ink)] text-[var(--bg)]"
+                : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+            }`}
+          >
+            Backtest ROI
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("calibration")}
+            className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+              view === "calibration"
+                ? "bg-[var(--ink)] text-[var(--bg)]"
+                : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+            }`}
+          >
+            Calibration
+          </button>
+        </div>
 
         <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs">
           {(["2", "4", "6"] as const).map((k) => (
@@ -102,7 +146,7 @@ export function NbaBettingDemo() {
       </div>
 
       {/* Metrics strip */}
-      <div className="mt-4 grid grid-cols-4 gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 text-center">
+      <div className="mt-3.5 grid grid-cols-4 gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2.5 text-center">
         <div>
           <p className="text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
             Bets
@@ -137,60 +181,104 @@ export function NbaBettingDemo() {
         </div>
       </div>
 
-      {/* Cumulative Units Chart */}
-      <div className="mt-4 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
-        <div className="mb-1.5 flex items-center justify-between text-[11px] text-[var(--ink-faint)]">
-          <span>Cumulative Units Over Season</span>
-          <span className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1">
-              <span className="h-0.5 w-3 bg-[var(--accent)]" /> Model
+      {/* Chart */}
+      {view === "backtest" ? (
+        <div className="mt-3.5 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] text-[var(--ink-faint)]">
+            <span>Cumulative Units Over Season</span>
+            <span className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-0.5 w-3 bg-[var(--accent)]" /> Model
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-0.5 w-3 border-t border-dashed border-[var(--ink-faint)]" />{" "}
+                Flat Market
+              </span>
             </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-0.5 w-3 border-t border-dashed border-[var(--ink-faint)]" />{" "}
-              Flat Market
-            </span>
-          </span>
-        </div>
+          </div>
 
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          className="h-32 w-full"
-          role="img"
-          aria-label="NBA betting model cumulative units chart"
-        >
-          <line
-            x1={padX}
-            y1={zeroY}
-            x2={W - padX}
-            y2={zeroY}
-            stroke="var(--border)"
-            strokeDasharray="2 3"
-          />
-          <path
-            d={baselinePath}
-            fill="none"
-            stroke="var(--ink-faint)"
-            strokeWidth="1.25"
-            strokeDasharray="3 3"
-            opacity="0.7"
-          />
-          <path
-            d={modelPath}
-            fill="none"
-            stroke="var(--accent)"
-            strokeWidth="2"
-          />
-          <circle
-            cx={toX(series.units.length - 1, series.units.length)}
-            cy={toY(finalUnits)}
-            r="3.5"
-            fill="var(--accent)"
-          />
-        </svg>
-      </div>
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="h-32 w-full"
+            role="img"
+            aria-label="NBA betting model cumulative units chart"
+          >
+            <line
+              x1={padX}
+              y1={zeroY}
+              x2={W - padX}
+              y2={zeroY}
+              stroke="var(--border)"
+              strokeDasharray="2 3"
+            />
+            <path
+              d={baselinePath}
+              fill="none"
+              stroke="var(--ink-faint)"
+              strokeWidth="1.25"
+              strokeDasharray="3 3"
+              opacity="0.7"
+            />
+            <path
+              d={modelPath}
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="2"
+            />
+            <circle
+              cx={toX(series.units.length - 1, series.units.length)}
+              cy={toY(finalUnits)}
+              r="3.5"
+              fill="var(--accent)"
+            />
+          </svg>
+        </div>
+      ) : (
+        <div className="mt-3.5 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] text-[var(--ink-faint)]">
+            <span>Predicted Win % vs. Actual Win %</span>
+            <span className="font-mono-clean">Brier 0.214</span>
+          </div>
+
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="h-32 w-full"
+            role="img"
+            aria-label="Model probability calibration plot"
+          >
+            <line
+              x1={calToX(0.3)}
+              y1={calToY(0.3)}
+              x2={calToX(0.88)}
+              y2={calToY(0.88)}
+              stroke="var(--ink-faint)"
+              strokeWidth="1.2"
+              strokeDasharray="3 3"
+              opacity="0.65"
+            />
+            <path
+              d={calPath}
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="2"
+            />
+            {CALIBRATION_BINS.map((b) => (
+              <circle
+                key={b.pred}
+                cx={calToX(b.pred)}
+                cy={calToY(b.actual)}
+                r="3.5"
+                fill="var(--accent)"
+                stroke="var(--surface)"
+                strokeWidth="1.2"
+              />
+            ))}
+          </svg>
+        </div>
+      )}
 
       {/* Sample Slate Table */}
-      <div className="mt-4 overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
+      <div className="mt-3.5 overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-[var(--border)] text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
