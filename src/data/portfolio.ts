@@ -84,8 +84,8 @@ export const portfolio = {
       location: "Mississauga, ON",
       period: "Sep 2025 - Apr 2026",
       story: [
-        "Worked on the risk and analytics side, starting with a PySpark pipeline that cleaned and fuzzy-matched 5M+ messy bilingual job titles against 27,000+ official National Occupancy Classification (NOC) codes. On top of that data, I trained calibrated Random Forest models (95%+ accuracy on high-confidence labels, 78%+ overall) to classify applicant occupation tiers.",
-        "Using those segments, I dug into portfolio default rates to design an underwriting filter projected to save $5–7M a year in credit losses. I also spotted a mismatch between loan principal thresholds and insurance durations—a ~$1.5M annualized revenue opportunity that I presented directly to senior product leadership.",
+        "Worked on the risk and analytics side, starting with a PySpark/Databricks pipeline built with a team of interns to clean 5M+ job-title records and match them against 27,000+ National Occupational Classification (NOC) titles using RapidFuzz with custom token-penalty scoring. On top of that data, I trained calibrated Random Forest models (TF-IDF, isotonic calibration, tracked in MLflow) that matched fuzzy-match labels on 95% of held-out high-confidence titles.",
+        "Using those occupation and education tiers, I segmented the loan portfolio to isolate the ~6% highest-loss applicants (~1.8× the default rate of lower-risk segments), projecting ~$5–7M in annualized loss savings for the risk team. I also flagged a systematic mismatch between loan principal thresholds and insurance product durations—quantifying a ~$1.5M annualized revenue opportunity presented to senior product leadership.",
       ],
     },
     {
@@ -94,8 +94,8 @@ export const portfolio = {
       location: "Mississauga, ON",
       period: "Jan 2025 - Apr 2025",
       story: [
-        "Focused on making delivery address data more reliable. I led a benchmark of three geocoding vendors across 30,000+ addresses and automated Euclidean distance-error checks in Python against known control points—replacing manual spot-checks and helping drive a ~10% jump in address accuracy.",
-        "I also ran user acceptance testing (UAT) during a major software migration, working closely with Operations and IT to verify data integrity before rollout.",
+        "Led a geocoding vendor evaluation across 27,000+ address records—defining accuracy KPIs, benchmarking three vendors against known control points, and automating distance-error validation in Python to replace manual spot-checks. We identified a vendor with ~10% higher accuracy than Purolator's existing solution and presented the benchmark results and trade-offs to senior management to inform the final selection.",
+        "I also wrote and executed test cases for a critical ArcMap-to-ArcGIS Pro software migration, partnering with Operations and IT to verify data integrity before rollout.",
       ],
     },
     {
@@ -104,7 +104,7 @@ export const portfolio = {
       location: "Toronto, ON",
       period: "May 2024 - Aug 2024",
       story: [
-        "Spent the summer on compliance and risk—mapping incoming regulatory guidelines against 200+ existing policies and summarizing the gaps for senior management. I also helped roll out enterprise compliance controls across company devices, lifting adherence past 90%.",
+        "Spent the summer on compliance and risk—mapping incoming regulatory guidelines against 200+ existing risk policies and presenting consolidated findings to senior management. I also monitored and managed WhatsApp usage on company-issued phones, driving an over 90% improvement in compliance with communications policies.",
       ],
     },
   ] as ExperienceItem[],
@@ -152,24 +152,24 @@ export const portfolio = {
   skills: [
     {
       label: "Languages",
-      items: ["Python", "R", "SQL", "PySpark"],
+      items: ["Python", "SQL", "R", "PySpark"],
     },
     {
-      label: "Python Libraries",
+      label: "ML & Data",
       items: [
         "Scikit-learn",
         "Pandas",
         "NumPy",
         "SciPy",
-        "Matplotlib",
-        "RapidFuzz",
+        "PyTorch",
+        "LightGBM",
         "MLflow",
-        "Streamlit",
+        "RapidFuzz",
       ],
     },
     {
       label: "Tools",
-      items: ["Databricks", "Excel", "Power BI", "PowerPoint", "Word"],
+      items: ["Git / GitHub", "Databricks", "Streamlit", "Excel", "Power BI"],
     },
     {
       label: "Certifications",
@@ -185,7 +185,7 @@ export const portfolio = {
     heading: "About me",
     paragraphs: [
       "Hi! I'm Daniel—I'm studying Mathematics at the University of Waterloo and enjoy working with data, machine learning, and quantitative modelling.",
-      "Outside of school, I enjoy photography as a creative outlet and shoot 35mm film whenever I travel or wander around the city. I also like baking and following the NBA. Click any of the albums below to look through a few snapshots.",
+      "Outside of school, I enjoy photography as a creative outlet and shoot 35mm film whenever I travel or wander around the city. I also like baking, rock climbing, chess, and following the NBA. Click any of the albums below to look through a few snapshots.",
     ],
     albums: [
       {
