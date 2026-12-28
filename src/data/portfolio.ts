@@ -2,7 +2,7 @@ export interface Project {
   title: string;
   summary: string;
   highlights?: string[];
-  category: "Quant & Finance" | "Data & ML";
+  category: "Finance" | "Data & ML";
   demo?: "options" | "nba";
   year: string;
   stack: string[];
@@ -134,7 +134,7 @@ export const portfolio = {
         "Compares closed-form Black-Scholes against multi-step CRR binomial trees to inspect convergence error as N increases.",
         "Computes full Greeks (Delta, Gamma, Vega, Theta, Rho), American early-exercise premia, and strike-by-expiry implied volatility surfaces.",
       ],
-      category: "Quant & Finance",
+      category: "Finance",
       demo: "options",
       year: "2026",
       stack: ["Python", "Streamlit", "NumPy", "SciPy", "Matplotlib"],
