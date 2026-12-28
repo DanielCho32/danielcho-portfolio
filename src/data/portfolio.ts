@@ -136,15 +136,15 @@ export const portfolio = {
     {
       title: "NBA Prop Engine",
       summary:
-        "Lineup-aware NBA player prop pricing and Same-Game Parlay (SGP) correlation engine. Redistributes team 240-minute shares dynamically on injury/lineup changes, applies Empirical Bayes shrinkage to noisy recent shooting, and prices correlated multi-leg parlays.",
+        "End-to-end lineup-aware NBA Points & Assists pricing engine trained on 5 seasons of strictly point-in-time data (zero look-ahead leakage). Combines a stint-derived 240-minute allocator, split-half-calibrated Empirical Bayes shrinkage, and a 3-tier MLflow ladder (EB Ridge, LightGBM Poisson, and a differentiable PyTorch structural equation).",
       highlights: [
-        "Enforces a strict 240-minute team allocation constraint when starters are ruled out, updating projected usage, points/assists distributions, and fair prop lines.",
-        "Separates independent leg multiplication from correlated SGP joint probabilities using a pairwise correlation matrix and Gaussian copula.",
+        "41 strictly point-in-time PPG/APG inputs including custom basketball factors: weighted vacated minutes, Shooting Luck L5 (Actual PTS − xPTS recency trap), spacing gravity proxy, teammate weighted gravity, self-creation index, playmaking load, teammate catch-and-shoot eFG%, opponent rim deterrence, foul-trouble exposure, and altitude/schedule fatigue.",
+        "Benchmarked on 2026–27 holdout (n = 9,552): 4.479 PTS MAE / 1.319 AST MAE with exact 240.0-min team conservation and live pre-tip DraftKings paper trading.",
       ],
       category: "Data & ML",
       demo: "nba",
       year: "2026",
-      stack: ["Python", "Pandas", "Scikit-learn", "SciPy", "SQL"],
+      stack: ["Python", "PyTorch", "LightGBM", "MLflow", "SciPy", "FastAPI"],
       githubUrl: "https://github.com/DanielCho32/NBA-Prop-Engine",
     },
   ] as Project[],
