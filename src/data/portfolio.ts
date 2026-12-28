@@ -29,11 +29,19 @@ export interface SkillGroup {
   items: string[];
 }
 
-export interface HobbyPhoto {
+export interface AlbumPhoto {
   src: string;
+  label: string;
+  note?: string;
+}
+
+export interface PhotoAlbum {
+  id: string;
   title: string;
   category: string;
-  caption: string;
+  subtitle: string;
+  cover: string;
+  photos: AlbumPhoto[];
 }
 
 /**
@@ -169,28 +177,78 @@ export const portfolio = {
   about: {
     heading: "About me",
     paragraphs: [
-      "I'm studying Honours Mathematics at the University of Waterloo and enjoy working where statistical modelling, data engineering, and real business decisions intersect—whether that's credit risk, geospatial pipelines, or financial pricing models.",
-      "Outside of work and classes, I spend a lot of time shooting 35mm film photography, baking from scratch, and following basketball. Below are a few snapshots from things I've been working on outside of a terminal.",
+      "I'm studying Honours Mathematics at the University of Waterloo and enjoy working where statistical modelling, data engineering, and real business decisions intersect—whether that's credit risk pipelines, geospatial analytics, or financial pricing models.",
+      "Outside of math and data, I shoot 35mm film photography whenever I travel or wander around the city. I like the slower pace of film—being intentional about each frame and seeing how a roll turns out weeks later.",
+      "When I'm home, you'll usually find me baking from scratch (still perfecting a few go-to recipes) or following the NBA. Click any of the albums below to look through a few snapshots.",
     ],
-    photos: [
+    albums: [
       {
-        src: "/photos/film-1.jpg",
-        title: "35mm Film",
-        category: "Film Photography",
-        caption: "Add a film photo at public/photos/film-1.jpg",
+        id: "chicago",
+        title: "Chicago",
+        category: "35mm Film",
+        subtitle: "Architecture, lakefront & downtown",
+        cover: "/photos/chicago/the-bean.jpg",
+        photos: [
+          {
+            src: "/photos/chicago/the-bean.jpg",
+            label: "The Bean",
+            note: "Cloud Gate, Millennium Park",
+          },
+          {
+            src: "/photos/chicago/riverwalk.jpg",
+            label: "Chicago Riverwalk",
+            note: "Late afternoon light between the towers",
+          },
+          {
+            src: "/photos/chicago/l-train.jpg",
+            label: "The L Train",
+            note: "Downtown Loop",
+          },
+        ],
       },
       {
-        src: "/photos/baking-1.jpg",
+        id: "toronto",
+        title: "Toronto",
+        category: "35mm Film",
+        subtitle: "Around home & waterfront walks",
+        cover: "/photos/toronto/skyline.jpg",
+        photos: [
+          {
+            src: "/photos/toronto/skyline.jpg",
+            label: "Harbourfront",
+            note: "Golden hour along the lake",
+          },
+          {
+            src: "/photos/toronto/streetcar.jpg",
+            label: "Queen West",
+            note: "Streetcar on a rainy evening",
+          },
+          {
+            src: "/photos/toronto/park.jpg",
+            label: "Trinity Bellwoods",
+            note: "Weekend afternoon",
+          },
+        ],
+      },
+      {
+        id: "baking",
         title: "From the Kitchen",
         category: "Baking",
-        caption: "Add a baking photo at public/photos/baking-1.jpg",
+        subtitle: "Breads, pastries & weekend bakes",
+        cover: "/photos/baking/bake-1.jpg",
+        photos: [
+          {
+            src: "/photos/baking/bake-1.jpg",
+            label: "First bake",
+            note: "Replace with your caption & photo",
+          },
+          {
+            src: "/photos/baking/bake-2.jpg",
+            label: "Weekend bake",
+            note: "Replace with your caption & photo",
+          },
+        ],
       },
-      {
-        src: "/photos/hobby-3.jpg",
-        title: "Around Toronto",
-        category: "Photography",
-        caption: "Add another photo at public/photos/hobby-3.jpg",
-      },
-    ] as HobbyPhoto[],
+    ] as PhotoAlbum[],
   },
 } as const;
