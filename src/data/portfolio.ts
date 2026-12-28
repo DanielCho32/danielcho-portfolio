@@ -3,6 +3,7 @@ export interface Project {
   summary: string;
   highlights?: string[];
   category: "Quant & Finance" | "Data & ML";
+  demo?: "options" | "nba";
   year: string;
   stack: string[];
   githubUrl?: string;
@@ -81,7 +82,7 @@ export const portfolio = {
       role: "Business Analyst Intern",
       company: "Goeasy",
       location: "Mississauga, ON",
-      period: "Sep 2025 — Apr 2026",
+      period: "Sep 2025 - Apr 2026",
       highlights: [
         "Collaborated with a team of interns to build an end-to-end National Occupancy Classification (NOC) matching pipeline in PySpark for 5M+ job-title records, combining bilingual data cleaning, rule-based filtering, and fuzzy string matching against 27,000+ official NOC titles.",
         "Trained calibrated Random Forest classifiers (TF-IDF + engineered features, isotonic calibration) to predict NOC-derived occupation tiers, achieving 95%+ accuracy on high-confidence labels and 78%+ across the full applicant population.",
@@ -93,7 +94,7 @@ export const portfolio = {
       role: "GIS Engineer Intern",
       company: "Purolator",
       location: "Mississauga, ON",
-      period: "Jan 2025 — Apr 2025",
+      period: "Jan 2025 - Apr 2025",
       highlights: [
         "Led a geocoding vendor evaluation across 30,000+ address records, defining KPIs and benchmarking 3 vendors to drive a ~10% improvement in overall address accuracy.",
         "Automated geospatial distance-error validation against known control points by scripting Euclidean-distance calculations in Python across 30,000+ geocoded records, replacing manual spot-checks and enabling KPI-based vendor benchmarking at scale.",
@@ -104,7 +105,7 @@ export const portfolio = {
       role: "Business Analyst Intern",
       company: "Scotiabank",
       location: "Toronto, ON",
-      period: "May 2024 — Aug 2024",
+      period: "May 2024 - Aug 2024",
       highlights: [
         "Mapped new regulatory risk guidelines against 200+ current-state risk policies as part of a compliance and risk assessment; presented consolidated findings to senior management.",
         "Enforced enterprise compliance policies across company devices, improving regulatory adherence by over 90%.",
@@ -126,7 +127,12 @@ export const portfolio = {
       title: "Options Pricing Calculator",
       summary:
         "Built a Black-Scholes and Cox-Ross-Rubinstein (CRR) binomial pricing model for European and American options, including full Greeks computation, deployed as an interactive Streamlit dashboard with dynamic volatility surface heatmaps.",
+      highlights: [
+        "Prices European & American calls/puts using closed-form Black-Scholes and multi-step CRR binomial trees.",
+        "Computes analytical Greeks (Delta, Gamma, Vega, Theta, Rho) and visualizes implied volatility surfaces.",
+      ],
       category: "Quant & Finance",
+      demo: "options",
       year: "2026",
       stack: ["Python", "Streamlit", "NumPy", "SciPy", "Matplotlib"],
       githubUrl: "https://github.com/DanielCho32",
@@ -135,7 +141,12 @@ export const portfolio = {
       title: "NBA Sports Betting Model",
       summary:
         "Built a data-driven NBA betting analytics pipeline that ingests game and player statistics, estimates win probabilities, and compares model projections against sportsbook odds to identify positive expected-value (+EV) lines.",
+      highlights: [
+        "Combines historical box-score features, team pace/efficiency ratings, and schedule rest factors.",
+        "Evaluates calibration and bankroll performance across edge thresholds using historical odds backtesting.",
+      ],
       category: "Data & ML",
+      demo: "nba",
       year: "2026",
       stack: ["Python", "Pandas", "Scikit-learn", "SQL"],
       githubUrl: "https://github.com/DanielCho32",

@@ -34,43 +34,36 @@ export function ResumeSection() {
         </div>
       </div>
 
-      {/* Work Experience */}
+      {/* Work Experience — Left aligned: Company - Position Title | Date Start - Date End */}
       <div className="mt-7 space-y-8">
         {portfolio.experience.map((item) => (
-          <div
-            key={`${item.company}-${item.period}`}
-            className="grid gap-1.5 sm:grid-cols-[155px_1fr] sm:gap-6"
-          >
-            <div className="font-mono-clean pt-0.5 text-xs text-[var(--ink-faint)]">
-              {item.period}
-            </div>
-
-            <div>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <h3 className="text-base font-semibold text-[var(--ink)]">
-                  {item.company}
-                  <span className="font-normal text-[var(--ink-muted)]">
-                    {" "}
-                    — {item.role}
-                  </span>
-                </h3>
-                <span className="text-xs text-[var(--ink-faint)]">
-                  {item.location}
+          <div key={`${item.company}-${item.period}`}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h3 className="text-base text-[var(--ink)]">
+                <span className="font-semibold">{item.company}</span>
+                <span className="text-[var(--ink-muted)]"> - </span>
+                <em className="font-normal text-[var(--ink)]">{item.role}</em>
+                <span className="mx-2 text-[var(--ink-faint)]">|</span>
+                <span className="font-mono-clean text-xs text-[var(--ink-muted)]">
+                  {item.period}
                 </span>
-              </div>
-
-              <ul className="mt-2.5 space-y-2 text-sm leading-relaxed text-[var(--ink-muted)]">
-                {item.highlights.map((bullet, i) => (
-                  <li key={i} className="flex gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--ink-faint)]"
-                    />
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
+              </h3>
+              <span className="text-xs text-[var(--ink-faint)]">
+                {item.location}
+              </span>
             </div>
+
+            <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--ink-muted)]">
+              {item.highlights.map((bullet, i) => (
+                <li key={i} className="flex gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--ink-faint)]"
+                  />
+                  <span>{bullet}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         ))}
       </div>
@@ -85,24 +78,20 @@ export function ResumeSection() {
           {portfolio.education.map((edu) => (
             <div
               key={edu.school}
-              className="grid gap-1.5 sm:grid-cols-[155px_1fr] sm:gap-6"
+              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
             >
-              <div className="font-mono-clean pt-0.5 text-xs text-[var(--ink-faint)]">
-                {edu.period}
-              </div>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <div>
-                  <h3 className="text-base font-semibold text-[var(--ink)]">
-                    {edu.school}
-                  </h3>
-                  <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
-                    {edu.degree}
-                  </p>
-                </div>
-                <span className="text-xs text-[var(--ink-faint)]">
-                  {edu.location}
+              <h3 className="text-base text-[var(--ink)]">
+                <span className="font-semibold">{edu.school}</span>
+                <span className="text-[var(--ink-muted)]"> - </span>
+                <em className="font-normal text-[var(--ink)]">{edu.degree}</em>
+                <span className="mx-2 text-[var(--ink-faint)]">|</span>
+                <span className="font-mono-clean text-xs text-[var(--ink-muted)]">
+                  {edu.period}
                 </span>
-              </div>
+              </h3>
+              <span className="text-xs text-[var(--ink-faint)]">
+                {edu.location}
+              </span>
             </div>
           ))}
         </div>

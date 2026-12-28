@@ -1,5 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { portfolio } from "@/data/portfolio";
+import { OptionsDemo } from "./OptionsDemo";
+import { NbaBettingDemo } from "./NbaBettingDemo";
 
 export function ProjectsSection() {
   return (
@@ -22,55 +24,83 @@ export function ProjectsSection() {
         </a>
       </div>
 
-      <div className="mt-6 grid gap-5 md:grid-cols-2">
+      <div className="mt-7 space-y-8">
         {portfolio.projects.map((project) => (
           <article
             key={project.title}
-            className="flex flex-col justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--ink-faint)]"
+            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6"
           >
-            <div>
-              <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-base font-semibold text-[var(--ink)]">
-                  {project.title}
-                </h3>
-                <span className="font-mono-clean shrink-0 text-xs text-[var(--ink-faint)]">
-                  {project.year}
-                </span>
+            <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-start">
+              {/* Left: Project write-up */}
+              <div className="flex h-full flex-col justify-between">
+                <div>
+                  <div className="flex items-center gap-2 text-xs text-[var(--ink-faint)]">
+                    <span className="font-medium uppercase tracking-wider">
+                      {project.category}
+                    </span>
+                    <span>·</span>
+                    <span className="font-mono-clean">{project.year}</span>
+                  </div>
+
+                  <h3 className="mt-1.5 text-lg font-semibold tracking-tight text-[var(--ink)]">
+                    {project.title}
+                  </h3>
+
+                  <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-muted)]">
+                    {project.summary}
+                  </p>
+
+                  {project.highlights && project.highlights.length > 0 && (
+                    <ul className="mt-3.5 space-y-2 text-sm leading-relaxed text-[var(--ink-muted)]">
+                      {project.highlights.map((bullet, i) => (
+                        <li key={i} className="flex gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--ink-faint)]"
+                          />
+                          <span>{bullet}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4 text-xs">
+                  <span className="font-mono-clean text-[var(--ink-faint)]">
+                    {project.stack.join(" · ")}
+                  </span>
+
+                  <div className="flex items-center gap-3 font-medium">
+                    {project.githubUrl && (
+                      <a
+                        href={project.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-0.5 text-[var(--accent)] hover:underline"
+                      >
+                        Code
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                    {project.liveUrl && (
+                      <a
+                        href={project.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-0.5 text-[var(--accent)] hover:underline"
+                      >
+                        Live App
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                  </div>
+                </div>
               </div>
 
-              <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-muted)]">
-                {project.summary}
-              </p>
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3.5 text-xs">
-              <span className="font-mono-clean text-[var(--ink-faint)]">
-                {project.stack.join(" · ")}
-              </span>
-
-              <div className="flex items-center gap-3 font-medium">
-                {project.githubUrl && (
-                  <a
-                    href={project.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-0.5 text-[var(--accent)] hover:underline"
-                  >
-                    Code
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </a>
-                )}
-                {project.liveUrl && (
-                  <a
-                    href={project.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-0.5 text-[var(--accent)] hover:underline"
-                  >
-                    Demo
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </a>
-                )}
+              {/* Right: Live interactive demo */}
+              <div>
+                {project.demo === "options" && <OptionsDemo />}
+                {project.demo === "nba" && <NbaBettingDemo />}
               </div>
             </div>
           </article>
