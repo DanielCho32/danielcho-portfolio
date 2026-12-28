@@ -32,6 +32,7 @@ interface TeamSnapshot {
   tricode: string;
   name: string;
   pace: number;
+  def_rtg?: number;
   roster: RosterPlayer[];
 }
 
@@ -107,6 +108,17 @@ const STAT_LABELS: Record<string, { label: string; hint: string }> = {
   fg3_pct: { label: "3-Point %", hint: "Most volatile stat game-to-game" },
 };
 
+const ALTITUDE_TEAMS = new Set(["DEN", "UTA"]);
+const NAME_SUFFIXES = new Set(["Jr.", "Sr.", "II", "III", "IV", "V"]);
+
+function shortPlayerName(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/);
+  if (parts.length >= 2 && NAME_SUFFIXES.has(parts[parts.length - 1])) {
+    return `${parts[parts.length - 2]} ${parts[parts.length - 1]}`;
+  }
+  return parts[parts.length - 1] ?? fullName;
+}
+
 function friendlyModelName(id: string, fallback?: string): string {
   return MODEL_LABELS[id] ?? fallback ?? id;
 }
@@ -116,6 +128,8 @@ export function NbaBettingDemo() {
   const [error, setError] = useState(false);
 
   const [teamCode, setTeamCode] = useState("HOU");
+  const [oppCode, setOppCode] = useState("LAL");
+  const [venue, setVenue] = useState<"home" | "away">("home");
   const [modelId, setModelId] = useState("v2.1_ensemble");
   const [tab, setTab] = useState<"sandbox" | "baselines" | "shrinkage">("sandbox");
   const [outIds, setOutIds] = useState<number[]>([]);
@@ -148,6 +162,38 @@ export function NbaBettingDemo() {
     if (!data) return null;
     return data.teams.find((t) => t.tricode === teamCode) ?? data.teams[0] ?? null;
   }, [data, teamCode]);
+
+  const opponent = useMemo(() => {
+    if (!data || !team) return null;
+    const found = data.teams.find((t) => t.tricode === oppCode && t.tricode !== team.tricode);
+    return found ?? data.teams.find((t) => t.tricode !== team.tricode) ?? null;
+  }, [data, team, oppCode]);
+
+  const leagueAvgDefRtg = useMemo(() => {
+    if (!data || data.teams.length === 0) return 114.5;
+    const vals = data.teams.map((t) => t.def_rtg ?? 114.5);
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  }, [data]);
+
+  const matchupContext = useMemo(() => {
+    if (!team || !opponent) {
+      return { matchupPace: 99.0, oppDefRtg: 114.5, mult: 1.0, isAltitude: false };
+    }
+    const matchupPace = 0.5 * (team.pace + opponent.pace);
+    const oppDefRtg = opponent.def_rtg ?? 114.5;
+    const paceFactor = Math.max(0.92, Math.min(1.08, matchupPace / Math.max(team.pace, 85)));
+    const defFactor = Math.max(0.9, Math.min(1.1, oppDefRtg / leagueAvgDefRtg));
+    const venueFactor = venue === "home" ? 1.012 : 0.988;
+    const isAltitude = venue === "away" && ALTITUDE_TEAMS.has(opponent.tricode);
+    const altFactor = isAltitude ? 0.99 : 1.0;
+
+    return {
+      matchupPace,
+      oppDefRtg,
+      mult: paceFactor * defFactor * venueFactor * altFactor,
+      isAltitude,
+    };
+  }, [team, opponent, venue, leagueAvgDefRtg]);
 
   const toggleOut = (id: number) => {
     if (!team) return;
@@ -203,10 +249,12 @@ export function NbaBettingDemo() {
           ? 1
           : 1 + missingUsage * (p.usage / activeUsageSum) * 0.5;
 
-      const projPts = isOut ? 0 : basePred.pts * minRatio * usageBoost;
+      const projPts = isOut ? 0 : basePred.pts * minRatio * usageBoost * matchupContext.mult;
       const projAst = isOut
         ? 0
-        : basePred.ast * minRatio * (1 + (usageBoost - 1) * 0.6);
+        : basePred.ast * minRatio * (1 + (usageBoost - 1) * 0.6) * matchupContext.mult;
+      const healthyPts = basePred.pts * matchupContext.mult;
+      const deltaPts = isOut ? 0 : projPts - healthyPts;
       const fairPtsLine = isOut ? 0 : Math.round(projPts * 2) / 2;
 
       return {
@@ -215,11 +263,12 @@ export function NbaBettingDemo() {
         projMin,
         deltaMin: projMin - p.base_min,
         projPts,
+        deltaPts,
         projAst,
         fairPtsLine,
       };
     });
-  }, [team, outIds, modelId]);
+  }, [team, outIds, modelId, matchupContext.mult]);
 
   const totalMinutes = projections.reduce((acc, p) => acc + p.projMin, 0);
   const minutesValid = Math.abs(totalMinutes - 240.0) < 0.15;
@@ -286,17 +335,22 @@ export function NbaBettingDemo() {
 
   return (
     <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
-      {/* Top controls: 30-Team selector + Multi-Model selector */}
+      {/* Top controls: Team, Home/Away, Opponent + Multi-Model selector */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <select
             aria-label="Select NBA team"
             value={team.tricode}
             onChange={(e) => {
-              setTeamCode(e.target.value);
+              const nextTeam = e.target.value;
+              setTeamCode(nextTeam);
+              if (nextTeam === oppCode) {
+                const alt = data.teams.find((t) => t.tricode !== nextTeam);
+                if (alt) setOppCode(alt.tricode);
+              }
               setOutIds([]);
             }}
-            className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] outline-none focus:border-[var(--accent)]"
+            className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--ink)] outline-none focus:border-[var(--accent)]"
           >
             {data.teams.map((t) => (
               <option key={t.tricode} value={t.tricode}>
@@ -305,23 +359,70 @@ export function NbaBettingDemo() {
             ))}
           </select>
 
-          <select
-            aria-label="Select model version"
-            value={modelId}
-            onChange={(e) => setModelId(e.target.value)}
-            className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--accent)] outline-none focus:border-[var(--accent)]"
-          >
-            {projectionModels.map((m) => (
-              <option key={m.id} value={m.id}>
-                {friendlyModelName(m.id, m.label)}
-              </option>
+          <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-[11px]">
+            {(["home", "away"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setVenue(v)}
+                className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+                  venue === v
+                    ? "bg-[var(--ink)] text-[var(--bg)]"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                }`}
+              >
+                {v === "home" ? "vs" : "@"}
+              </button>
             ))}
-          </select>
+          </div>
+
+          {opponent && (
+            <select
+              aria-label="Select opponent team"
+              value={opponent.tricode}
+              onChange={(e) => setOppCode(e.target.value)}
+              className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--ink)] outline-none focus:border-[var(--accent)]"
+            >
+              {data.teams
+                .filter((t) => t.tricode !== team.tricode)
+                .map((t) => (
+                  <option key={t.tricode} value={t.tricode}>
+                    {t.tricode} (Def {t.def_rtg?.toFixed(1) ?? "114.5"})
+                  </option>
+                ))}
+            </select>
+          )}
         </div>
 
-        <span className="font-mono-clean text-[10px] text-[var(--ink-faint)]">
-          Pace {team.pace} · {data.season}
+        <select
+          aria-label="Select model version"
+          value={modelId}
+          onChange={(e) => setModelId(e.target.value)}
+          className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--accent)] outline-none focus:border-[var(--accent)]"
+        >
+          {projectionModels.map((m) => (
+            <option key={m.id} value={m.id}>
+              {friendlyModelName(m.id, m.label)}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Matchup context strip */}
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-clean text-[10px] text-[var(--ink-faint)]">
+        <span>Matchup Pace: {matchupContext.matchupPace.toFixed(1)}</span>
+        <span>·</span>
+        <span>
+          {opponent?.tricode ?? "OPP"} Def Rtg: {matchupContext.oppDefRtg.toFixed(1)}
         </span>
+        <span>·</span>
+        <span>{venue === "home" ? "Home" : "Away"}</span>
+        {matchupContext.isAltitude && (
+          <>
+            <span>·</span>
+            <span className="text-amber-600 dark:text-amber-400">Altitude</span>
+          </>
+        )}
       </div>
 
       {/* 3 Clean Tabs + Glossary toggle */}
@@ -416,7 +517,7 @@ export function NbaBettingDemo() {
                         : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ink-faint)]"
                     }`}
                   >
-                    {p.name.split(" ").slice(-1)[0]} {isOut ? "OUT" : ""}
+                    {shortPlayerName(p.name)} {isOut ? "OUT" : ""}
                   </button>
                 );
               })}
@@ -440,7 +541,7 @@ export function NbaBettingDemo() {
                   <th className="px-2.5 py-1.5 text-right font-medium">PTS</th>
                   <th className="px-2.5 py-1.5 text-right font-medium">AST</th>
                   <th className="px-2.5 py-1.5 text-right font-medium">
-                    Model vs DK
+                    {outIds.length > 0 ? "Fair Line" : "Fair / DK"}
                   </th>
                 </tr>
               </thead>
@@ -470,6 +571,15 @@ export function NbaBettingDemo() {
                       <td className="px-2.5 py-1.5 text-right">
                         {p.isOut ? (
                           <span className="text-[var(--ink-faint)]">VOID</span>
+                        ) : outIds.length > 0 ? (
+                          <span className="text-[var(--accent)]">
+                            Fair {p.fairPtsLine.toFixed(1)}
+                            {p.deltaPts > 0.2 && (
+                              <span className="ml-1 text-[10px] text-emerald-600 dark:text-emerald-400">
+                                (+{p.deltaPts.toFixed(1)})
+                              </span>
+                            )}
+                          </span>
                         ) : dk ? (
                           <span
                             className={
