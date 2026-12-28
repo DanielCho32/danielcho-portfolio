@@ -122,30 +122,30 @@ export const portfolio = {
     {
       title: "Options Pricing Calculator",
       summary:
-        "Built a Black-Scholes and Cox-Ross-Rubinstein (CRR) binomial pricing model for European and American options, including full Greeks computation, deployed as an interactive Streamlit dashboard with dynamic volatility surface heatmaps.",
+        "Built a Black-Scholes and Cox-Ross-Rubinstein (CRR) binomial pricing engine for European and American options, including analytical Greeks, early-exercise boundary analysis, and an interactive Streamlit dashboard with volatility surface heatmaps.",
       highlights: [
-        "Prices European & American calls/puts using closed-form Black-Scholes and multi-step CRR binomial trees.",
-        "Computes analytical Greeks (Delta, Gamma, Vega, Theta, Rho) and visualizes implied volatility surfaces.",
+        "Compares closed-form Black-Scholes against multi-step CRR binomial trees to inspect convergence error as N increases.",
+        "Computes full Greeks (Delta, Gamma, Vega, Theta, Rho), American early-exercise premia, and strike-by-expiry implied volatility surfaces.",
       ],
       category: "Quant & Finance",
       demo: "options",
       year: "2026",
       stack: ["Python", "Streamlit", "NumPy", "SciPy", "Matplotlib"],
-      githubUrl: "https://github.com/DanielCho32",
+      githubUrl: "https://github.com/DanielCho32/option_calc",
     },
     {
-      title: "NBA Sports Betting Model",
+      title: "NBA Prop Engine",
       summary:
-        "Built a data-driven NBA betting analytics pipeline that ingests game and player statistics, estimates win probabilities, and compares model projections against sportsbook odds to identify positive expected-value (+EV) lines.",
+        "Lineup-aware NBA player prop pricing and Same-Game Parlay (SGP) correlation engine. Redistributes team 240-minute shares dynamically on injury/lineup changes, applies Empirical Bayes shrinkage to noisy recent shooting, and prices correlated multi-leg parlays.",
       highlights: [
-        "Combines historical box-score features, team pace/efficiency ratings, and schedule rest factors.",
-        "Evaluates calibration and bankroll performance across edge thresholds using historical odds backtesting.",
+        "Enforces a strict 240-minute team allocation constraint when starters are ruled out, updating projected usage, points/assists distributions, and fair prop lines.",
+        "Separates independent leg multiplication from correlated SGP joint probabilities using a pairwise correlation matrix and Gaussian copula.",
       ],
       category: "Data & ML",
       demo: "nba",
       year: "2026",
-      stack: ["Python", "Pandas", "Scikit-learn", "SQL"],
-      githubUrl: "https://github.com/DanielCho32",
+      stack: ["Python", "Pandas", "Scikit-learn", "SciPy", "SQL"],
+      githubUrl: "https://github.com/DanielCho32/NBA-Prop-Engine",
     },
   ] as Project[],
 
