@@ -23,6 +23,7 @@ export interface EducationItem {
   school: string;
   location: string;
   period: string;
+  coursework?: string[];
 }
 
 export interface SkillGroup {
@@ -115,6 +116,12 @@ export const portfolio = {
       school: "University of Waterloo",
       location: "Waterloo, ON",
       period: "Expected May 2028",
+      coursework: [
+        "Optimization",
+        "Linear Algebra II",
+        "Probability & Statistics",
+        "Algorithm Design & Data Abstraction",
+      ],
     },
   ] as EducationItem[],
 
@@ -184,8 +191,8 @@ export const portfolio = {
   about: {
     heading: "About me",
     paragraphs: [
-      "Hi! I'm Daniel—I'm studying Mathematics at the University of Waterloo and enjoy working with data, machine learning, and quantitative modelling.",
-      "Outside of school, I enjoy photography as a creative outlet and shoot 35mm film whenever I travel or wander around the city. I also like baking, rock climbing, chess, and following the NBA. Click any of the albums below to look through a few snapshots.",
+      "Hi! I'm Daniel, I'm studying Mathematics at the University of Waterloo and enjoy working with data, machine learning, and quantitative modelling.",
+      "Outside of school, I enjoy photography as a creative outlet and shoot 35mm film whenever I travel or wander around the city. I also like baking and following the NBA. Click any of the albums below to look through a few snapshots.",
     ],
     albums: [
       {

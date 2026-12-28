@@ -70,22 +70,29 @@ export function ResumeSection() {
 
         <div className="mt-6 space-y-4">
           {portfolio.education.map((edu) => (
-            <div
-              key={edu.school}
-              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
-            >
-              <h3 className="text-base text-[var(--ink)]">
-                <span className="font-semibold">{edu.school}</span>
-                <span className="text-[var(--ink-muted)]"> - </span>
-                <em className="font-normal text-[var(--ink)]">{edu.degree}</em>
-                <span className="mx-2 text-[var(--ink-faint)]">|</span>
-                <span className="font-mono-clean text-xs text-[var(--ink-muted)]">
-                  {edu.period}
+            <div key={edu.school}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h3 className="text-base text-[var(--ink)]">
+                  <span className="font-semibold">{edu.school}</span>
+                  <span className="text-[var(--ink-muted)]"> - </span>
+                  <em className="font-normal text-[var(--ink)]">{edu.degree}</em>
+                  <span className="mx-2 text-[var(--ink-faint)]">|</span>
+                  <span className="font-mono-clean text-xs text-[var(--ink-muted)]">
+                    {edu.period}
+                  </span>
+                </h3>
+                <span className="text-xs text-[var(--ink-faint)]">
+                  {edu.location}
                 </span>
-              </h3>
-              <span className="text-xs text-[var(--ink-faint)]">
-                {edu.location}
-              </span>
+              </div>
+              {edu.coursework && edu.coursework.length > 0 && (
+                <p className="mt-2 text-sm text-[var(--ink-muted)]">
+                  <span className="font-medium text-[var(--ink)]">
+                    Relevant Coursework:
+                  </span>{" "}
+                  {edu.coursework.join(", ")}
+                </p>
+              )}
             </div>
           ))}
         </div>
