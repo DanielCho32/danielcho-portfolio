@@ -62,11 +62,11 @@ export const portfolio = {
 
   person: {
     name: "Daniel Cho",
-    role: "Honours Mathematics at the University of Waterloo",
+    role: "Mathematics · University of Waterloo",
     location: "Toronto, ON",
     resumeUrl: "/resume.pdf",
     summary:
-      "Hi! I'm an Honours Mathematics student at the University of Waterloo. Previously interned at Goeasy, Purolator, and Scotiabank.",
+      "Previously interned at Goeasy, Purolator, and Scotiabank, working across data analytics, risk modelling, and GIS engineering.",
   },
 
   contact: {
@@ -184,9 +184,8 @@ export const portfolio = {
   about: {
     heading: "About me",
     paragraphs: [
-      "I'm studying Honours Mathematics at the University of Waterloo and enjoy working where statistical modelling, data engineering, and real business decisions intersect—whether that's credit risk pipelines, geospatial analytics, or financial pricing models.",
-      "Outside of math and data, I shoot 35mm film photography whenever I travel or wander around the city. I like the slower pace of film—being intentional about each frame and seeing how a roll turns out weeks later.",
-      "When I'm home, you'll usually find me baking from scratch (still perfecting a few go-to recipes) or following the NBA. Click any of the albums below to look through a few snapshots.",
+      "Hi! I'm Daniel—I'm studying Mathematics at the University of Waterloo and enjoy working with data, machine learning, and quantitative modelling.",
+      "Outside of school, I enjoy photography as a creative outlet and shoot 35mm film whenever I travel or wander around the city. I also like baking and following the NBA. Click any of the albums below to look through a few snapshots.",
     ],
     albums: [
       {
