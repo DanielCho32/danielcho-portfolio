@@ -69,6 +69,21 @@ interface EbPrior {
   category: string;
 }
 
+interface RecentBet {
+  game_date: string;
+  model_id: string;
+  player: string;
+  team: string;
+  stat: string;
+  side: string;
+  line: number;
+  decimal_odds: number;
+  model_prob: number;
+  book_prob: number;
+  ev_pct: number;
+  status: string;
+}
+
 interface EngineSnapshot {
   season: string;
   as_of_date: string;
@@ -83,6 +98,7 @@ interface EngineSnapshot {
   eb_priors: Record<string, EbPrior>;
   paper_trading: {
     by_model: PaperModelRow[];
+    recent_bets?: RecentBet[];
   };
   teams: TeamSnapshot[];
 }
@@ -119,6 +135,12 @@ function shortPlayerName(fullName: string): string {
   return parts[parts.length - 1] ?? fullName;
 }
 
+function decimalToAmerican(dec: number): string {
+  if (!Number.isFinite(dec) || dec <= 1.01) return "—";
+  if (dec >= 2.0) return `+${Math.round((dec - 1) * 100)}`;
+  return `-${Math.round(100 / (dec - 1))}`;
+}
+
 function friendlyModelName(id: string, fallback?: string): string {
   return MODEL_LABELS[id] ?? fallback ?? id;
 }
@@ -131,7 +153,7 @@ export function NbaBettingDemo() {
   const [oppCode, setOppCode] = useState("LAL");
   const [venue, setVenue] = useState<"home" | "away">("home");
   const [modelId, setModelId] = useState("v2.1_ensemble");
-  const [tab, setTab] = useState<"sandbox" | "baselines" | "shrinkage">("sandbox");
+  const [tab, setTab] = useState<"sandbox" | "picks" | "baselines" | "shrinkage">("sandbox");
   const [outIds, setOutIds] = useState<number[]>([]);
   const [shrinkWeight, setShrinkWeight] = useState(70);
   const [showGlossary, setShowGlossary] = useState(false);
@@ -425,12 +447,20 @@ export function NbaBettingDemo() {
         )}
       </div>
 
-      {/* 3 Clean Tabs + Glossary toggle */}
+      {/* 4 Clean Tabs + Glossary toggle */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5 text-xs">
         <div className="flex flex-wrap gap-1.5">
           {(
             [
               { id: "sandbox", label: "Lineup Sandbox" },
+              {
+                id: "picks",
+                label: `Model Picks${
+                  data.paper_trading.recent_bets?.length
+                    ? ` (${data.paper_trading.recent_bets.length})`
+                    : ""
+                }`,
+              },
               { id: "baselines", label: "Model Performance" },
               { id: "shrinkage", label: "Hot Streaks & Shrinkage" },
             ] as const
@@ -606,7 +636,104 @@ export function NbaBettingDemo() {
         </div>
       )}
 
-      {/* TAB 2: Model Performance & Baselines */}
+      {/* TAB 2: Real Model Picks vs DraftKings */}
+      {tab === "picks" && (
+        <div className="mt-3 space-y-3">
+          <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+            Real pre-tip DraftKings picks flagged by{" "}
+            <strong className="text-[var(--ink)]">v2.1 Ensemble</strong> (4%–18%
+            EV guardrails). Click any row to jump straight to that team in the
+            Lineup Sandbox.
+          </p>
+
+          {data.paper_trading.recent_bets &&
+          data.paper_trading.recent_bets.length > 0 ? (
+            <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--border)] text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+                    <th className="px-2.5 py-1.5 font-medium">Player</th>
+                    <th className="px-2 py-1.5 font-medium">Pick (DK)</th>
+                    <th className="px-2 py-1.5 text-right font-medium">
+                      Model / Book
+                    </th>
+                    <th className="px-2 py-1.5 text-right font-medium">EV</th>
+                    <th className="px-2.5 py-1.5 text-right font-medium">
+                      Status
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px]">
+                  {data.paper_trading.recent_bets.map((bet, idx) => {
+                    const statusStyle =
+                      bet.status === "WIN"
+                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                        : bet.status === "LOSS"
+                          ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                          : "bg-[var(--bg-subtle)] text-[var(--ink-muted)]";
+                    return (
+                      <tr
+                        key={`${bet.game_date}-${bet.player}-${bet.stat}-${idx}`}
+                        onClick={() => {
+                          if (data.teams.some((t) => t.tricode === bet.team)) {
+                            setTeamCode(bet.team);
+                            if (bet.team === oppCode) {
+                              const alt = data.teams.find(
+                                (t) => t.tricode !== bet.team
+                              );
+                              if (alt) setOppCode(alt.tricode);
+                            }
+                            setOutIds([]);
+                            setTab("sandbox");
+                          }
+                        }}
+                        title={`Inspect ${bet.team} in Lineup Sandbox`}
+                        className="cursor-pointer transition-colors hover:bg-[var(--bg-subtle)]"
+                      >
+                        <td className="px-2.5 py-1.5 font-sans">
+                          <span className="font-medium text-[var(--ink)]">
+                            {bet.player}
+                          </span>
+                          <span className="ml-1.5 font-mono-clean text-[10px] text-[var(--ink-faint)]">
+                            {bet.team} · {bet.game_date.slice(5)}
+                          </span>
+                        </td>
+                        <td className="px-2 py-1.5 text-[var(--ink)]">
+                          {bet.side === "OVER" ? "O" : "U"} {bet.line}{" "}
+                          {bet.stat}{" "}
+                          <span className="text-[10px] text-[var(--ink-faint)]">
+                            ({decimalToAmerican(bet.decimal_odds)})
+                          </span>
+                        </td>
+                        <td className="px-2 py-1.5 text-right text-[var(--ink-muted)]">
+                          {(bet.model_prob * 100).toFixed(0)}% /{" "}
+                          {(bet.book_prob * 100).toFixed(0)}%
+                        </td>
+                        <td className="px-2 py-1.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                          +{bet.ev_pct.toFixed(1)}%
+                        </td>
+                        <td className="px-2.5 py-1.5 text-right">
+                          <span
+                            className={`inline-block rounded px-1.5 py-0.5 text-[9px] font-medium ${statusStyle}`}
+                          >
+                            {bet.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4 text-center text-xs text-[var(--ink-muted)]">
+              No active pre-tip picks logged for the latest slate.
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: Model Performance & Baselines */}
       {tab === "baselines" && (
         <div className="mt-3 space-y-3">
           <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
