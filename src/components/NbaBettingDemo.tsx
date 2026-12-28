@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, HelpCircle } from "lucide-react";
 
 interface DkLine {
   line: number;
@@ -86,6 +86,31 @@ interface EngineSnapshot {
   teams: TeamSnapshot[];
 }
 
+const MODEL_LABELS: Record<string, string> = {
+  "v2.1_ensemble": "v2.1 Ensemble (Current)",
+  "v2.0_wide_alpha": "v2.0 (Previous)",
+  "Tier3+2_Ensemble": "v2.1 Ensemble (PyTorch + LightGBM)",
+  "Tier3_PyTorch_Struct": "Neural Net (PyTorch)",
+  tier3_pytorch: "Neural Net (PyTorch)",
+  Tier2_LightGBM: "Boosted Trees (LightGBM)",
+  tier2_lgbm: "Boosted Trees (LightGBM)",
+  Tier1_EB_Ridge: "Linear Baseline (Ridge)",
+  tier1_eb_ridge: "Linear Baseline (Ridge)",
+};
+
+const STAT_LABELS: Record<string, { label: string; hint: string }> = {
+  min: { label: "Minutes / Game", hint: "Very consistent role stat" },
+  fga_36: { label: "Shots / 36 min", hint: "Shot volume per 36 minutes" },
+  ast_36: { label: "Assists / 36 min", hint: "Playmaking rate per 36 minutes" },
+  fg2_pct: { label: "2-Point %", hint: "Noisy over small samples" },
+  ts_pct: { label: "True Shooting %", hint: "Overall shooting efficiency" },
+  fg3_pct: { label: "3-Point %", hint: "Most volatile stat game-to-game" },
+};
+
+function friendlyModelName(id: string, fallback?: string): string {
+  return MODEL_LABELS[id] ?? fallback ?? id;
+}
+
 export function NbaBettingDemo() {
   const [data, setData] = useState<EngineSnapshot | null>(null);
   const [error, setError] = useState(false);
@@ -95,6 +120,7 @@ export function NbaBettingDemo() {
   const [tab, setTab] = useState<"sandbox" | "baselines" | "shrinkage">("sandbox");
   const [outIds, setOutIds] = useState<number[]>([]);
   const [shrinkWeight, setShrinkWeight] = useState(70);
+  const [showGlossary, setShowGlossary] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -169,7 +195,8 @@ export function NbaBettingDemo() {
     return team.roster.map((p) => {
       const isOut = outIds.includes(p.id);
       const projMin = mins.get(p.id) ?? 0;
-      const basePred = p.models[modelId] ?? p.models["v2.1_ensemble"] ?? { pts: 0, ast: 0 };
+      const basePred =
+        p.models[modelId] ?? p.models["v2.1_ensemble"] ?? { pts: 0, ast: 0 };
       const minRatio = p.base_min > 0 ? projMin / p.base_min : 0;
       const usageBoost =
         isOut || activeUsageSum <= 0
@@ -177,7 +204,9 @@ export function NbaBettingDemo() {
           : 1 + missingUsage * (p.usage / activeUsageSum) * 0.5;
 
       const projPts = isOut ? 0 : basePred.pts * minRatio * usageBoost;
-      const projAst = isOut ? 0 : basePred.ast * minRatio * (1 + (usageBoost - 1) * 0.6);
+      const projAst = isOut
+        ? 0
+        : basePred.ast * minRatio * (1 + (usageBoost - 1) * 0.6);
       const fairPtsLine = isOut ? 0 : Math.round(projPts * 2) / 2;
 
       return {
@@ -237,6 +266,9 @@ export function NbaBettingDemo() {
   const gradedPaperModels = data.paper_trading.by_model.filter(
     (m) => m.graded_bets > 0
   );
+  const primaryLedgerModel =
+    gradedPaperModels.find((m) => m.model_id === "v2.1_ensemble") ??
+    gradedPaperModels[0];
 
   const ebPriorList = [
     data.eb_priors["min"],
@@ -246,6 +278,11 @@ export function NbaBettingDemo() {
     data.eb_priors["ts_pct"],
     data.eb_priors["fg3_pct"],
   ].filter(Boolean);
+
+  // Deduplicate available models for the projection dropdown (only models with roster projections)
+  const projectionModels = data.available_models.filter(
+    (m) => m.id in (team.roster[0]?.models ?? {})
+  );
 
   return (
     <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
@@ -272,11 +309,11 @@ export function NbaBettingDemo() {
             aria-label="Select model version"
             value={modelId}
             onChange={(e) => setModelId(e.target.value)}
-            className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono-clean text-[11px] font-medium text-[var(--accent)] outline-none focus:border-[var(--accent)]"
+            className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--accent)] outline-none focus:border-[var(--accent)]"
           >
-            {data.available_models.map((m) => (
+            {projectionModels.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.label}
+                {friendlyModelName(m.id, m.label)}
               </option>
             ))}
           </select>
@@ -287,47 +324,83 @@ export function NbaBettingDemo() {
         </span>
       </div>
 
-      {/* 3 Real Tabs */}
-      <div className="mt-3 flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-2.5 text-xs">
-        {(
-          [
-            { id: "sandbox", label: "Slate & Lineup Sandbox" },
-            { id: "baselines", label: "Model Ladder & Baselines" },
-            { id: "shrinkage", label: "Recency Trap & EB" },
-          ] as const
-        ).map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`cursor-pointer rounded-md px-2.5 py-1 font-medium transition-colors ${
-              tab === t.id
-                ? "bg-[var(--accent-soft)] text-[var(--accent)]"
-                : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* 3 Clean Tabs + Glossary toggle */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5 text-xs">
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { id: "sandbox", label: "Lineup Sandbox" },
+              { id: "baselines", label: "Model Performance" },
+              { id: "shrinkage", label: "Hot Streaks & Shrinkage" },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`cursor-pointer rounded-md px-2.5 py-1 font-medium transition-colors ${
+                tab === t.id
+                  ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowGlossary((v) => !v)}
+          className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)]"
+        >
+          <HelpCircle className="h-3.5 w-3.5" />
+          {showGlossary ? "Hide guide" : "Terms"}
+        </button>
       </div>
+
+      {/* Optional Plain-English Glossary */}
+      {showGlossary && (
+        <div className="mt-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+          <p className="mb-1.5 font-medium text-[var(--ink)]">
+            Quick plain-English guide
+          </p>
+          <ul className="space-y-1">
+            <li>
+              <strong className="text-[var(--ink)]">MAE / CRPS:</strong> Average
+              prediction error (lower = more accurate point &amp; distribution
+              forecasts).
+            </li>
+            <li>
+              <strong className="text-[var(--ink)]">Brier Score:</strong>{" "}
+              Measures how well-calibrated win probabilities are (0.250 = random
+              guessing; lower = sharper than the sportsbook).
+            </li>
+            <li>
+              <strong className="text-[var(--ink)]">Empirical Bayes Shrinkage:</strong>{" "}
+              Blends a player&apos;s recent 5-game streak with their long-term
+              average—pulling lucky shooting back harder than stable minutes.
+            </li>
+            <li>
+              <strong className="text-[var(--ink)]">xPTS (Expected Points):</strong>{" "}
+              What a player &ldquo;should&rdquo; have scored given their shots
+              and minutes; <code className="font-mono-clean">Actual − xPTS</code>{" "}
+              flags lucky hot streaks.
+            </li>
+          </ul>
+        </div>
+      )}
 
       {/* TAB 1: Slate & Lineup What-If Sandbox */}
       {tab === "sandbox" && (
         <div className="mt-3">
-          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[var(--ink-muted)]">
-            <span>Toggle any starter OUT to redistribute 240 team minutes:</span>
-            {outIds.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setOutIds([])}
-                className="cursor-pointer font-medium text-[var(--accent)] hover:underline"
-              >
-                Reset
-              </button>
-            )}
-          </div>
+          <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+            NBA teams always split <strong className="text-[var(--ink)]">240 total minutes</strong>{" "}
+            (5 players × 48 min). Click any starter below to rule them out and
+            watch their minutes, usage, and projected PPG/APG redistribute live.
+          </p>
 
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             {team.roster
               .filter((p) => p.starter)
               .map((p) => {
@@ -347,6 +420,15 @@ export function NbaBettingDemo() {
                   </button>
                 );
               })}
+            {outIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setOutIds([])}
+                className="ml-auto cursor-pointer text-[11px] font-medium text-[var(--accent)] hover:underline"
+              >
+                Reset
+              </button>
+            )}
           </div>
 
           <div className="mt-3 overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]">
@@ -414,27 +496,48 @@ export function NbaBettingDemo() {
         </div>
       )}
 
-      {/* TAB 2: Model Ladder & Live Paper-Trading Baselines */}
+      {/* TAB 2: Model Performance & Baselines */}
       {tab === "baselines" && (
         <div className="mt-3 space-y-3">
+          <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+            Tested on <strong className="text-[var(--ink)]">9,552 unseen 2026–27 games</strong>{" "}
+            (lower error = better), plus live pre-tip paper bets tracked against
+            real DraftKings lines.
+          </p>
+
           {/* 2026-27 Holdout Ladder */}
           <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]">
-            <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2 text-[11px]">
               <span className="font-medium text-[var(--ink)]">
-                2026–27 Holdout Ladder (n = 9,552)
+                Accuracy Across Model Tiers (Lower is Better)
               </span>
               <span className="font-mono-clean text-[10px] text-[var(--ink-faint)]">
-                Stage B Min MAE: {data.stage_b_test.mae_stage_b.toFixed(3)} vs{" "}
-                {data.stage_b_test.mae_eb_baseline.toFixed(3)} EB
+                Minutes MAE: {data.stage_b_test.mae_stage_b.toFixed(2)} vs{" "}
+                {data.stage_b_test.mae_eb_baseline.toFixed(2)} naive
               </span>
             </div>
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-[var(--border)] text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
                   <th className="px-3 py-1.5 font-medium">Model</th>
-                  <th className="px-2.5 py-1.5 text-right font-medium">PTS MAE</th>
-                  <th className="px-2.5 py-1.5 text-right font-medium">PTS CRPS</th>
-                  <th className="px-2.5 py-1.5 text-right font-medium">AST MAE</th>
+                  <th
+                    className="px-2.5 py-1.5 text-right font-medium"
+                    title="Mean Absolute Error on Points (lower is better)"
+                  >
+                    PTS Error
+                  </th>
+                  <th
+                    className="px-2.5 py-1.5 text-right font-medium"
+                    title="Continuous Ranked Probability Score (lower is better)"
+                  >
+                    CRPS
+                  </th>
+                  <th
+                    className="px-2.5 py-1.5 text-right font-medium"
+                    title="Mean Absolute Error on Assists (lower is better)"
+                  >
+                    AST Error
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px]">
@@ -446,7 +549,7 @@ export function NbaBettingDemo() {
                       className={isBest ? "bg-[var(--accent-soft)]/50" : ""}
                     >
                       <td className="px-3 py-1.5 font-sans font-medium text-[var(--ink)]">
-                        {row.name}
+                        {friendlyModelName(row.name)}
                       </td>
                       <td className="px-2.5 py-1.5 text-right text-[var(--ink)]">
                         {row.pts.mae.toFixed(3)}
@@ -466,29 +569,41 @@ export function NbaBettingDemo() {
 
           {/* Live Pre-Tip Paper Trading vs DraftKings & Random Baseline */}
           <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]">
-            <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2 text-[11px]">
               <span className="font-medium text-[var(--ink)]">
-                Pre-Tip DraftKings Paper Ledger
+                Live Paper-Trading Results vs. Baselines
               </span>
               <span className="font-mono-clean text-[10px] text-[var(--ink-faint)]">
-                Random 50/50 at -110 = −4.5% ROI
+                Lower Brier = sharper probabilities
               </span>
             </div>
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-[var(--border)] text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
-                  <th className="px-3 py-1.5 font-medium">Model</th>
-                  <th className="px-2 py-1.5 text-right font-medium">Graded</th>
+                  <th className="px-3 py-1.5 font-medium">Model / Baseline</th>
+                  <th className="px-2 py-1.5 text-right font-medium">Record</th>
                   <th className="px-2 py-1.5 text-right font-medium">Win %</th>
                   <th className="px-2 py-1.5 text-right font-medium">Flat ROI</th>
-                  <th className="px-2.5 py-1.5 text-right font-medium">Brier (M/DK)</th>
+                  <th
+                    className="px-2.5 py-1.5 text-right font-medium"
+                    title="Brier Score: probability calibration error (lower is better)"
+                  >
+                    Brier
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px]">
                 {gradedPaperModels.map((m) => (
-                  <tr key={m.model_id}>
+                  <tr
+                    key={m.model_id}
+                    className={
+                      m.model_id === "v2.1_ensemble"
+                        ? "bg-[var(--accent-soft)]/40"
+                        : ""
+                    }
+                  >
                     <td className="px-3 py-1.5 font-sans font-medium text-[var(--ink)]">
-                      {m.model_id}
+                      {friendlyModelName(m.model_id)}
                     </td>
                     <td className="px-2 py-1.5 text-right text-[var(--ink-muted)]">
                       {m.wins}-{m.losses}
@@ -506,13 +621,32 @@ export function NbaBettingDemo() {
                       {m.flat_roi_pct >= 0 ? "+" : ""}
                       {m.flat_roi_pct.toFixed(1)}%
                     </td>
-                    <td className="px-2.5 py-1.5 text-right text-[var(--ink-muted)]">
-                      {m.model_brier?.toFixed(3)} / {m.book_brier?.toFixed(3)}
+                    <td className="px-2.5 py-1.5 text-right font-medium text-[var(--ink)]">
+                      {m.model_brier?.toFixed(3) ?? "—"}
                     </td>
                   </tr>
                 ))}
-                <tr className="bg-[var(--bg-subtle)]/70 text-[var(--ink-faint)]">
-                  <td className="px-3 py-1.5 font-sans">Random O/U (-110)</td>
+
+                {/* Dedicated DraftKings Market Baseline Row */}
+                {primaryLedgerModel?.book_brier != null && (
+                  <tr className="bg-[var(--bg-subtle)]/50 text-[var(--ink-muted)]">
+                    <td className="px-3 py-1.5 font-sans font-medium">
+                      DraftKings Market (Implied)
+                    </td>
+                    <td className="px-2 py-1.5 text-right">Market</td>
+                    <td className="px-2 py-1.5 text-right">52.4%</td>
+                    <td className="px-2 py-1.5 text-right">0.0%</td>
+                    <td className="px-2.5 py-1.5 text-right">
+                      {primaryLedgerModel.book_brier.toFixed(3)}
+                    </td>
+                  </tr>
+                )}
+
+                {/* Random Coin-Flip Baseline */}
+                <tr className="bg-[var(--bg-subtle)]/80 text-[var(--ink-faint)]">
+                  <td className="px-3 py-1.5 font-sans">
+                    Random Guessing (at -110 vig)
+                  </td>
                   <td className="px-2 py-1.5 text-right">Baseline</td>
                   <td className="px-2 py-1.5 text-right">50.0%</td>
                   <td className="px-2 py-1.5 text-right">-4.5%</td>
@@ -524,53 +658,67 @@ export function NbaBettingDemo() {
         </div>
       )}
 
-      {/* TAB 3: Real EB Priors & Shooting Luck L5 Recency Trap */}
+      {/* TAB 3: Hot Streaks & Shrinkage */}
       {tab === "shrinkage" && (
         <div className="mt-3 space-y-3">
+          <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+            <strong className="text-[var(--ink)]">Why shrinkage matters:</strong>{" "}
+            Minutes and shot volume are predictable, while 3-point shooting is
+            mostly luck over 5 games. The model shrinks lucky hot streaks back
+            toward a player&apos;s true baseline so it doesn&apos;t overbet flukes.
+          </p>
+
           {/* Split-half stability bars from eb_priors.json */}
           <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
-            <div className="mb-2 flex items-center justify-between text-[11px]">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-[11px]">
               <span className="font-medium text-[var(--ink)]">
-                Empirical Bayes Stability (2022–25 Split-Half r)
-              </span>
-              <span className="font-mono-clean text-[10px] text-[var(--ink-faint)]">
-                Role vs Shot-Making
+                How Repeatable Is Each Stat? (Blue = Reliable · Amber = Noisy)
               </span>
             </div>
-            <div className="space-y-1.5">
-              {ebPriorList.map((pr) => (
-                <div
-                  key={pr.stat_name}
-                  className="grid grid-cols-[72px_1fr_92px] items-center gap-2 font-mono-clean text-[10px]"
-                >
-                  <span className="text-[var(--ink)]">{pr.stat_name}</span>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-                    <div
-                      className={`h-full rounded-full ${
-                        pr.category === "role_volume"
-                          ? "bg-[var(--accent)]"
-                          : "bg-amber-500"
-                      }`}
-                      style={{ width: `${Math.round(pr.split_half_r * 100)}%` }}
-                    />
+            <div className="space-y-2">
+              {ebPriorList.map((pr) => {
+                const meta = STAT_LABELS[pr.stat_name] ?? {
+                  label: pr.stat_name,
+                  hint: "",
+                };
+                return (
+                  <div
+                    key={pr.stat_name}
+                    title={meta.hint}
+                    className="grid grid-cols-[108px_1fr_84px] items-center gap-2 text-[11px]"
+                  >
+                    <span className="truncate font-medium text-[var(--ink)]">
+                      {meta.label}
+                    </span>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                      <div
+                        className={`h-full rounded-full ${
+                          pr.category === "role_volume"
+                            ? "bg-[var(--accent)]"
+                            : "bg-amber-500"
+                        }`}
+                        style={{ width: `${Math.round(pr.split_half_r * 100)}%` }}
+                      />
+                    </div>
+                    <span className="font-mono-clean text-right text-[10px] text-[var(--ink-muted)]">
+                      r = {pr.split_half_r.toFixed(2)}
+                    </span>
                   </div>
-                  <span className="text-right text-[var(--ink-muted)]">
-                    r={pr.split_half_r.toFixed(2)} · n₀={Math.round(pr.n0_prior_weight)}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
           {/* Interactive Shrinkage on Selected Team's Real Shooting Luck L5 */}
           <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
             <label className="block text-[11px]">
-              <div className="flex justify-between text-[var(--ink-muted)]">
+              <div className="flex flex-wrap justify-between gap-1 text-[var(--ink-muted)]">
                 <span>
-                  {team.tricode} Shooting Luck L5 (Actual − xPTS) · Shrinkage
+                  <strong className="text-[var(--ink)]">{team.tricode}</strong>{" "}
+                  Last-5-Game Hot/Cold Streaks — Pull Back Toward True Baseline
                 </span>
                 <span className="font-mono-clean text-[var(--ink)]">
-                  {shrinkWeight}% prior
+                  {shrinkWeight}% baseline
                 </span>
               </div>
               <input
@@ -580,7 +728,7 @@ export function NbaBettingDemo() {
                 step={5}
                 value={shrinkWeight}
                 onChange={(e) => setShrinkWeight(Number(e.target.value))}
-                className="mt-1 w-full accent-[var(--accent)]"
+                className="mt-1.5 w-full accent-[var(--accent)]"
               />
             </label>
 
@@ -599,15 +747,16 @@ export function NbaBettingDemo() {
                       {trap && (
                         <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 font-mono-clean text-[9px] font-medium text-amber-700 dark:text-amber-300">
                           <AlertTriangle className="h-2.5 w-2.5" />
+                          {p.shooting_luck_l5 > 0 ? "Hot streak" : "Cold streak"} (
                           {p.shooting_luck_l5 > 0 ? "+" : ""}
-                          {p.shooting_luck_l5.toFixed(1)} luck
+                          {p.shooting_luck_l5.toFixed(1)} pts)
                         </span>
                       )}
                     </div>
                     <span className="font-mono-clean text-[10px] text-[var(--ink-muted)]">
-                      L5 {p.l5_pts.toFixed(1)} → xPTS {p.xpts_l5.toFixed(1)} ·{" "}
+                      Last 5: {p.l5_pts.toFixed(1)} · Expected: {p.xpts_l5.toFixed(1)} ·{" "}
                       <strong className="text-[var(--accent)]">
-                        Post {post.toFixed(1)}
+                        Adjusted: {post.toFixed(1)}
                       </strong>
                     </span>
                   </div>
@@ -620,7 +769,7 @@ export function NbaBettingDemo() {
 
       {/* Validation Strip */}
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5 font-mono-clean text-[10px] text-[var(--ink-faint)]">
-        <span>Snapshot: {data.as_of_date} · 30 Teams</span>
+        <span>Updated {data.as_of_date} · 30 NBA Teams</span>
         <div className="flex items-center gap-2.5">
           <span
             className={`inline-flex items-center gap-1 ${
@@ -630,11 +779,11 @@ export function NbaBettingDemo() {
             }`}
           >
             <CheckCircle2 className="h-3 w-3" />
-            Σ Min = {totalMinutes.toFixed(1)}
+            Team Min = {totalMinutes.toFixed(1)}
           </span>
           <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
             <CheckCircle2 className="h-3 w-3" />
-            Zero Leakage
+            No Data Leakage
           </span>
         </div>
       </div>
