@@ -15,7 +15,7 @@ export interface ExperienceItem {
   company: string;
   location: string;
   period: string;
-  highlights: string[];
+  story: string[];
 }
 
 export interface EducationItem {
@@ -66,7 +66,7 @@ export const portfolio = {
     location: "Toronto, ON",
     resumeUrl: "/resume.pdf",
     summary:
-      "I'm an Honours Mathematics student at the University of Waterloo (May 2028) focused on applied machine learning, risk analytics, and quantitative modelling. Previously interned at Goeasy, Purolator, and Scotiabank.",
+      "Hi! I'm an Honours Mathematics student at the University of Waterloo. Previously interned at Goeasy, Purolator, and Scotiabank.",
   },
 
   contact: {
@@ -74,7 +74,7 @@ export const portfolio = {
     github: "https://github.com/DanielCho32",
     linkedin: "https://linkedin.com/in/yourusername",
     closingNote:
-      "Always open to connecting about data science, quantitative finance, analytics internships, or interesting problems.",
+      "Always open to connecting, feel free to send me a message!",
   },
 
   experience: [
@@ -83,11 +83,9 @@ export const portfolio = {
       company: "Goeasy",
       location: "Mississauga, ON",
       period: "Sep 2025 - Apr 2026",
-      highlights: [
-        "Collaborated with a team of interns to build an end-to-end National Occupancy Classification (NOC) matching pipeline in PySpark for 5M+ job-title records, combining bilingual data cleaning, rule-based filtering, and fuzzy string matching against 27,000+ official NOC titles.",
-        "Trained calibrated Random Forest classifiers (TF-IDF + engineered features, isotonic calibration) to predict NOC-derived occupation tiers, achieving 95%+ accuracy on high-confidence labels and 78%+ across the full applicant population.",
-        "Modelled an underwriting filter using NOC-based segmentation after identifying high-loss applicant cohorts through portfolio default-rate analysis, projecting $5–7M in annualized loss savings; presented findings to the risk team.",
-        "Identified a systematic mismatch between loan principal thresholds and insurance product durations across the loan portfolio, quantifying ~$1.5M in annualized revenue opportunity; presented findings and recommendations to senior product leadership.",
+      story: [
+        "Worked on the risk and analytics side, starting with a PySpark pipeline that cleaned and fuzzy-matched 5M+ messy bilingual job titles against 27,000+ official National Occupancy Classification (NOC) codes. On top of that data, I trained calibrated Random Forest models (95%+ accuracy on high-confidence labels, 78%+ overall) to classify applicant occupation tiers.",
+        "Using those segments, I dug into portfolio default rates to design an underwriting filter projected to save $5–7M a year in credit losses. I also spotted a mismatch between loan principal thresholds and insurance durations—a ~$1.5M annualized revenue opportunity that I presented directly to senior product leadership.",
       ],
     },
     {
@@ -95,10 +93,9 @@ export const portfolio = {
       company: "Purolator",
       location: "Mississauga, ON",
       period: "Jan 2025 - Apr 2025",
-      highlights: [
-        "Led a geocoding vendor evaluation across 30,000+ address records, defining KPIs and benchmarking 3 vendors to drive a ~10% improvement in overall address accuracy.",
-        "Automated geospatial distance-error validation against known control points by scripting Euclidean-distance calculations in Python across 30,000+ geocoded records, replacing manual spot-checks and enabling KPI-based vendor benchmarking at scale.",
-        "Managed UAT for a critical software migration, developing test cases and partnering with Operations and IT to validate data integrity and tool functionality.",
+      story: [
+        "Focused on making delivery address data more reliable. I led a benchmark of three geocoding vendors across 30,000+ addresses and automated Euclidean distance-error checks in Python against known control points—replacing manual spot-checks and helping drive a ~10% jump in address accuracy.",
+        "I also ran user acceptance testing (UAT) during a major software migration, working closely with Operations and IT to verify data integrity before rollout.",
       ],
     },
     {
@@ -106,9 +103,8 @@ export const portfolio = {
       company: "Scotiabank",
       location: "Toronto, ON",
       period: "May 2024 - Aug 2024",
-      highlights: [
-        "Mapped new regulatory risk guidelines against 200+ current-state risk policies as part of a compliance and risk assessment; presented consolidated findings to senior management.",
-        "Enforced enterprise compliance policies across company devices, improving regulatory adherence by over 90%.",
+      story: [
+        "Spent the summer on compliance and risk—mapping incoming regulatory guidelines against 200+ existing policies and summarizing the gaps for senior management. I also helped roll out enterprise compliance controls across company devices, lifting adherence past 90%.",
       ],
     },
   ] as ExperienceItem[],

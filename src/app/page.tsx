@@ -5,18 +5,10 @@ import { ResumeSection } from "@/components/ResumeSection";
 import { ProjectsSection } from "@/components/ProjectsSection";
 import { AboutGallerySection } from "@/components/AboutGallerySection";
 import { ContactSection } from "@/components/ContactSection";
-import { SubwayRunner } from "@/components/SubwayRunner";
-
-const impactStats = [
-  { value: "$5–7M", label: "Projected annual loss savings" },
-  { value: "5M+", label: "Records processed in PySpark" },
-  { value: "~$1.5M", label: "Annualized revenue opportunity" },
-  { value: "95%+", label: "Calibrated classifier accuracy" },
-];
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col lg:pr-[224px]">
+    <div className="flex min-h-screen flex-col">
       <Navbar />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-6">
@@ -63,23 +55,6 @@ export default function HomePage() {
               <ArrowUpRight className="h-3.5 w-3.5" />
             </a>
           </div>
-
-          {/* Impact highlights from resume */}
-          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {impactStats.map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5"
-              >
-                <p className="font-mono-clean text-lg font-semibold text-[var(--ink)]">
-                  {stat.value}
-                </p>
-                <p className="mt-0.5 text-xs leading-snug text-[var(--ink-muted)]">
-                  {stat.label}
-                </p>
-              </div>
-            ))}
-          </div>
         </section>
 
         <ResumeSection />
@@ -98,8 +73,6 @@ export default function HomePage() {
           </a>
         </div>
       </footer>
-
-      <SubwayRunner />
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { portfolio } from "@/data/portfolio";
-import { SmoothScroll } from "@/components/SmoothScroll";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -51,7 +50,6 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen transition-colors duration-150">
-        <SmoothScroll />
         {children}
       </body>
     </html>

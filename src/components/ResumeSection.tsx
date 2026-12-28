@@ -53,17 +53,11 @@ export function ResumeSection() {
               </span>
             </div>
 
-            <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--ink-muted)]">
-              {item.highlights.map((bullet, i) => (
-                <li key={i} className="flex gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--ink-faint)]"
-                  />
-                  <span>{bullet}</span>
-                </li>
+            <div className="mt-2.5 max-w-3xl space-y-2.5 text-sm leading-relaxed text-[var(--ink-muted)]">
+              {item.story.map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
               ))}
-            </ul>
+            </div>
           </div>
         ))}
       </div>
