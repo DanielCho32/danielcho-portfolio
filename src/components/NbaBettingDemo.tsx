@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, HelpCircle } from "lucide-react";
+import { AlertTriangle, HelpCircle } from "lucide-react";
 
 interface DkLine {
   line: number;
@@ -291,9 +291,6 @@ export function NbaBettingDemo() {
       };
     });
   }, [team, outIds, modelId, matchupContext.mult]);
-
-  const totalMinutes = projections.reduce((acc, p) => acc + p.projMin, 0);
-  const minutesValid = Math.abs(totalMinutes - 240.0) < 0.15;
 
   // Group Stage C benchmarks by model_name for PTS & AST side-by-side
   const modelLadderRows = useMemo(() => {
@@ -1004,25 +1001,9 @@ export function NbaBettingDemo() {
         </div>
       )}
 
-      {/* Validation Strip */}
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5 font-mono-clean text-[10px] text-[var(--ink-faint)]">
-        <span>Updated {data.as_of_date} · 30 NBA Teams</span>
-        <div className="flex items-center gap-2.5">
-          <span
-            className={`inline-flex items-center gap-1 ${
-              minutesValid
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-rose-600 dark:text-rose-400"
-            }`}
-          >
-            <CheckCircle2 className="h-3 w-3" />
-            Team Min = {totalMinutes.toFixed(1)}
-          </span>
-          <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="h-3 w-3" />
-            No Data Leakage
-          </span>
-        </div>
+      {/* Footer metadata */}
+      <div className="mt-3.5 border-t border-[var(--border)] pt-2.5 font-mono-clean text-[10px] text-[var(--ink-faint)]">
+        Updated {data.as_of_date} · 30 NBA Teams
       </div>
     </div>
   );
