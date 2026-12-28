@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Lenis from "lenis";
 
 export function SmoothScroll() {
-  const [progress, setProgress] = useState(0);
-
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -13,16 +11,12 @@ export function SmoothScroll() {
 
     if (prefersReducedMotion) return;
 
+    // Fast, crisp interpolation: smooth deceleration without feeling sluggish
     const lenis = new Lenis({
-      duration: 1.35,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      lerp: 0.18,
       smoothWheel: true,
-      wheelMultiplier: 0.9,
-      touchMultiplier: 1.4,
-    });
-
-    lenis.on("scroll", ({ progress: p }: { progress: number }) => {
-      setProgress(p);
+      wheelMultiplier: 1.15,
+      touchMultiplier: 1.5,
     });
 
     let rafId = 0;
@@ -32,7 +26,6 @@ export function SmoothScroll() {
     };
     rafId = requestAnimationFrame(raf);
 
-    // Smoothly intercept in-page anchor clicks
     const handleClick = (e: MouseEvent) => {
       const target = (e.target as HTMLElement | null)?.closest("a");
       if (!target) return;
@@ -41,12 +34,12 @@ export function SmoothScroll() {
 
       e.preventDefault();
       if (href === "#") {
-        lenis.scrollTo(0, { duration: 1.2 });
+        lenis.scrollTo(0, { duration: 0.6 });
         return;
       }
       const el = document.querySelector(href);
       if (el instanceof HTMLElement) {
-        lenis.scrollTo(el, { offset: -28, duration: 1.2 });
+        lenis.scrollTo(el, { offset: -72, duration: 0.65 });
       }
     };
 
@@ -59,15 +52,5 @@ export function SmoothScroll() {
     };
   }, []);
 
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] bg-transparent no-print"
-    >
-      <div
-        className="h-full origin-left bg-[var(--accent)] opacity-75 transition-transform duration-75"
-        style={{ transform: `scaleX(${progress})` }}
-      />
-    </div>
-  );
+  return null;
 }

@@ -1,41 +1,49 @@
 import { portfolio } from "@/data/portfolio";
-import { LocalClock } from "./LocalClock";
 import { ThemeToggle } from "./ThemeToggle";
 
 const navItems = [
+  { label: "Experience", href: "#experience" },
   { label: "Projects", href: "#projects" },
-  { label: "Experience", href: "#resume" },
+  { label: "About", href: "#about" },
   { label: "Contact", href: "#contact" },
 ];
 
 export function Navbar() {
   return (
-    <header className="mx-auto flex w-full max-w-4xl items-center justify-between px-6 pt-8 pb-4">
-      <div className="flex items-center gap-4">
+    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-sm">
+      <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-6">
         <a
           href="#"
-          className="font-serif-editorial text-xl font-medium tracking-tight text-[var(--ink)] transition-colors hover:text-[var(--accent)]"
+          className="text-sm font-semibold tracking-tight text-[var(--ink)]"
         >
-          {portfolio.person.handle}
+          {portfolio.person.name}
         </a>
-        <div className="hidden sm:block">
-          <LocalClock />
-        </div>
-      </div>
 
-      <div className="flex items-center gap-5">
-        <nav className="flex items-center gap-5 text-sm text-[var(--ink-muted)]">
-          {navItems.map((item) => (
+        <div className="flex items-center gap-6">
+          <nav className="hidden items-center gap-6 text-sm text-[var(--ink-muted)] sm:flex">
+            {navItems.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="transition-colors hover:text-[var(--ink)]"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2.5">
             <a
-              key={item.href}
-              href={item.href}
-              className="transition-colors hover:text-[var(--ink)]"
+              href={portfolio.person.resumeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink-faint)]"
             >
-              {item.label}
+              Resume
             </a>
-          ))}
-        </nav>
-        <ThemeToggle />
+            <ThemeToggle />
+          </div>
+        </div>
       </div>
     </header>
   );

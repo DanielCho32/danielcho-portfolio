@@ -1,161 +1,133 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 import { portfolio } from "@/data/portfolio";
-import { Reveal } from "./Reveal";
 
 export function ResumeSection() {
   return (
     <section
-      id="resume"
-      className="scroll-mt-12 border-t border-[var(--rule)] py-16"
+      id="experience"
+      className="scroll-mt-16 border-t border-[var(--border)] py-14"
     >
-      <Reveal>
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="font-serif-editorial text-3xl font-medium tracking-tight text-[var(--ink)]">
-            Experience &amp; background
-          </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+          Experience
+        </h2>
 
-          <div className="flex items-center gap-4 text-sm no-print">
-            <a
-              href={portfolio.person.resumeUrl}
-              download
-              className="link-editorial inline-flex items-center gap-1"
-            >
-              Resume PDF
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="cursor-pointer text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)]"
-            >
-              Print
-            </button>
-          </div>
+        <div className="flex items-center gap-3 text-xs font-medium no-print">
+          <a
+            href={portfolio.person.resumeUrl}
+            download
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[var(--ink)] transition-colors hover:border-[var(--ink-faint)]"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download PDF
+          </a>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[var(--ink-muted)] transition-colors hover:border-[var(--ink-faint)] hover:text-[var(--ink)]"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            Print
+          </button>
         </div>
-      </Reveal>
+      </div>
 
-      {/* Experience */}
-      <div className="mt-10 space-y-9">
-        {portfolio.experience.map((item, idx) => (
-          <Reveal key={`${item.company}-${item.period}`} delay={idx * 60}>
-            <div className="grid gap-1.5 sm:grid-cols-[150px_1fr] sm:gap-8">
-              <div className="font-mono-note pt-1 text-xs text-[var(--ink-faint)]">
-                {item.period}
-              </div>
+      {/* Work Experience */}
+      <div className="mt-7 space-y-8">
+        {portfolio.experience.map((item) => (
+          <div
+            key={`${item.company}-${item.period}`}
+            className="grid gap-1.5 sm:grid-cols-[155px_1fr] sm:gap-6"
+          >
+            <div className="font-mono-clean pt-0.5 text-xs text-[var(--ink-faint)]">
+              {item.period}
+            </div>
 
-              <div>
-                <h3 className="text-base font-medium text-[var(--ink)]">
-                  {item.role}{" "}
-                  <span className="font-serif-editorial font-normal italic text-[var(--ink-muted)]">
-                    at{" "}
-                    {item.companyUrl ? (
-                      <a
-                        href={item.companyUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="link-editorial text-[var(--ink)]"
-                      >
-                        {item.company}
-                      </a>
-                    ) : (
-                      <span className="text-[var(--ink)]">{item.company}</span>
-                    )}
+            <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <h3 className="text-base font-semibold text-[var(--ink)]">
+                  {item.company}
+                  <span className="font-normal text-[var(--ink-muted)]">
+                    {" "}
+                    — {item.role}
                   </span>
                 </h3>
-                <p className="mt-0.5 text-xs text-[var(--ink-faint)]">
+                <span className="text-xs text-[var(--ink-faint)]">
                   {item.location}
-                </p>
-
-                <ul className="mt-3 space-y-1.5 text-[15px] leading-relaxed text-[var(--ink-muted)]">
-                  {item.highlights.map((bullet, i) => (
-                    <li key={i} className="flex gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className="select-none text-[var(--ink-faint)]"
-                      >
-                        —
-                      </span>
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
+                </span>
               </div>
+
+              <ul className="mt-2.5 space-y-2 text-sm leading-relaxed text-[var(--ink-muted)]">
+                {item.highlights.map((bullet, i) => (
+                  <li key={i} className="flex gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--ink-faint)]"
+                    />
+                    <span>{bullet}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </Reveal>
+          </div>
         ))}
       </div>
 
       {/* Education */}
-      <Reveal>
-        <div className="mt-14 border-t border-[var(--rule)] pt-12">
-          <h3 className="font-serif-editorial text-2xl font-medium tracking-tight text-[var(--ink)]">
-            Education
-          </h3>
+      <div className="mt-12 border-t border-[var(--border)] pt-10">
+        <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+          Education
+        </h2>
 
-          <div className="mt-7 space-y-6">
-            {portfolio.education.map((edu) => (
-              <div
-                key={edu.school}
-                className="grid gap-1.5 sm:grid-cols-[150px_1fr] sm:gap-8"
-              >
-                <div className="font-mono-note pt-1 text-xs text-[var(--ink-faint)]">
-                  {edu.period}
-                </div>
-
+        <div className="mt-6 space-y-4">
+          {portfolio.education.map((edu) => (
+            <div
+              key={edu.school}
+              className="grid gap-1.5 sm:grid-cols-[155px_1fr] sm:gap-6"
+            >
+              <div className="font-mono-clean pt-0.5 text-xs text-[var(--ink-faint)]">
+                {edu.period}
+              </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <div>
-                  <h4 className="text-base font-medium text-[var(--ink)]">
-                    {edu.degree}
-                  </h4>
+                  <h3 className="text-base font-semibold text-[var(--ink)]">
+                    {edu.school}
+                  </h3>
                   <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
-                    {edu.school} · {edu.location}
+                    {edu.degree}
                   </p>
-
-                  <ul className="mt-2.5 space-y-1.5 text-[15px] leading-relaxed text-[var(--ink-muted)]">
-                    {edu.details.map((detail, i) => (
-                      <li key={i} className="flex gap-2.5">
-                        <span
-                          aria-hidden="true"
-                          className="select-none text-[var(--ink-faint)]"
-                        >
-                          —
-                        </span>
-                        <span>{detail}</span>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
+                <span className="text-xs text-[var(--ink-faint)]">
+                  {edu.location}
+                </span>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
-      </Reveal>
+      </div>
 
-      {/* Toolbox */}
-      <Reveal>
-        <div className="mt-14 border-t border-[var(--rule)] pt-12">
-          <h3 className="font-serif-editorial text-2xl font-medium tracking-tight text-[var(--ink)]">
-            Toolbox
-          </h3>
+      {/* Skills & Certifications */}
+      <div className="mt-12 border-t border-[var(--border)] pt-10">
+        <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+          Skills &amp; Certifications
+        </h2>
 
-          <dl className="mt-6 space-y-3 text-[15px]">
-            {portfolio.skills.map((group) => (
-              <div
-                key={group.label}
-                className="grid gap-1 sm:grid-cols-[150px_1fr] sm:gap-8"
-              >
-                <dt className="font-mono-note pt-0.5 text-xs text-[var(--ink-faint)]">
-                  {group.label}
-                </dt>
-                <dd className="text-[var(--ink-muted)]">
-                  {group.items.join(", ")}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </Reveal>
+        <dl className="mt-6 space-y-3 text-sm">
+          {portfolio.skills.map((group) => (
+            <div
+              key={group.label}
+              className="grid gap-1 sm:grid-cols-[155px_1fr] sm:gap-6"
+            >
+              <dt className="font-medium text-[var(--ink)]">{group.label}</dt>
+              <dd className="leading-relaxed text-[var(--ink-muted)]">
+                {group.items.join(", ")}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </section>
   );
 }

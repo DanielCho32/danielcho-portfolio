@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Check, Copy, Mail } from "lucide-react";
 import { portfolio } from "@/data/portfolio";
-import { Reveal } from "./Reveal";
 
 export function ContactSection() {
   const [copied, setCopied] = useState(false);
@@ -20,71 +20,60 @@ export function ContactSection() {
   return (
     <section
       id="contact"
-      className="scroll-mt-12 border-t border-[var(--rule)] py-16"
+      className="scroll-mt-16 border-t border-[var(--border)] py-14"
     >
-      <Reveal>
-        <h2 className="font-serif-editorial text-3xl font-medium tracking-tight text-[var(--ink)]">
-          Say hello
-        </h2>
+      <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+        Contact
+      </h2>
+      <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-[var(--ink-muted)]">
+        {portfolio.contact.closingNote}
+      </p>
 
-        <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-[var(--ink-muted)]">
-          {portfolio.contact.closingNote}
-        </p>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <a
+          href={`mailto:${portfolio.contact.email}`}
+          className="inline-flex items-center gap-2 rounded-md bg-[var(--ink)] px-4 py-2 text-sm font-medium text-[var(--bg)] transition-opacity hover:opacity-90"
+        >
+          <Mail className="h-4 w-4" />
+          {portfolio.contact.email}
+        </a>
 
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
-          <a
-            href={`mailto:${portfolio.contact.email}`}
-            className="link-editorial font-medium"
-          >
-            {portfolio.contact.email}
-          </a>
-
-          <button
-            type="button"
-            onClick={copyEmail}
-            className="font-mono-note cursor-pointer text-xs text-[var(--ink-faint)] transition-colors hover:text-[var(--accent)]"
-          >
-            {copied ? "copied ✓" : "[copy]"}
-          </button>
-
-          <span aria-hidden="true" className="text-[var(--rule)]">
-            /
-          </span>
-
-          <a
-            href={portfolio.contact.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="link-editorial text-[var(--ink-muted)]"
-          >
-            GitHub
-          </a>
-
-          <a
-            href={portfolio.contact.linkedin}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="link-editorial text-[var(--ink-muted)]"
-          >
-            LinkedIn
-          </a>
-
-          {portfolio.contact.x && (
-            <a
-              href={portfolio.contact.x}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="link-editorial text-[var(--ink-muted)]"
-            >
-              X
-            </a>
+        <button
+          type="button"
+          onClick={copyEmail}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--ink-muted)] transition-colors hover:border-[var(--ink-faint)] hover:text-[var(--ink)]"
+        >
+          {copied ? (
+            <>
+              <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              Copied
+            </>
+          ) : (
+            <>
+              <Copy className="h-4 w-4" />
+              Copy email
+            </>
           )}
-        </div>
+        </button>
 
-        <p className="font-hand mt-10 text-2xl text-[var(--ink-muted)]">
-          — {portfolio.person.name.split(" ")[0]}
-        </p>
-      </Reveal>
+        <a
+          href={portfolio.contact.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-2 text-sm font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+        >
+          GitHub
+        </a>
+
+        <a
+          href={portfolio.contact.linkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-2 text-sm font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+        >
+          LinkedIn
+        </a>
+      </div>
     </section>
   );
 }
