@@ -7,11 +7,13 @@ import { portfolio, type AlbumPhoto, type PhotoAlbum } from "@/data/portfolio";
 function PhotoFrame({
   src,
   alt,
-  aspect = "aspect-[4/3]",
+  aspect = "aspect-[3/2]",
+  fit = "cover",
 }: {
   src: string;
   alt: string;
   aspect?: string;
+  fit?: "cover" | "contain";
 }) {
   const [missing, setMissing] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -36,7 +38,11 @@ function PhotoFrame({
           alt={alt}
           loading="lazy"
           onError={() => setMissing(true)}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          className={`h-full w-full ${
+            fit === "contain"
+              ? "object-contain"
+              : "object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          }`}
         />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 border-b border-[var(--border)] p-4 text-center text-[var(--ink-faint)]">
@@ -63,6 +69,7 @@ export function AboutGallerySection() {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+  const expandedPanelRef = useRef<HTMLDivElement | null>(null);
 
   const activeAlbum =
     portfolio.about.albums.find((a) => a.id === openAlbumId) ?? null;
@@ -134,7 +141,18 @@ export function AboutGallerySection() {
   }, [lightbox]);
 
   const toggleAlbum = (id: string) => {
-    setOpenAlbumId((prev) => (prev === id ? null : id));
+    setOpenAlbumId((prev) => {
+      const next = prev === id ? null : id;
+      if (next) {
+        requestAnimationFrame(() => {
+          expandedPanelRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest",
+          });
+        });
+      }
+      return next;
+    });
   };
 
   const currentPhoto: AlbumPhoto | null = lightbox
@@ -217,7 +235,10 @@ export function AboutGallerySection() {
 
         {/* Expanded album view */}
         {activeAlbum && (
-          <div className="mt-6 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-5">
+          <div
+            ref={expandedPanelRef}
+            className="mt-6 scroll-mt-20 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-5"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3.5">
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--ink-faint)]">
@@ -310,7 +331,8 @@ export function AboutGallerySection() {
                 key={currentPhoto.src}
                 src={currentPhoto.src}
                 alt={currentPhoto.label}
-                aspect="aspect-[4/3]"
+                aspect="aspect-[3/2]"
+                fit="contain"
               />
 
               {lightbox.album.photos.length > 1 && (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { HelpCircle } from "lucide-react";
 
 function erf(x: number): number {
   const sign = x < 0 ? -1 : 1;
@@ -129,6 +130,7 @@ export function OptionsDemo() {
   const [volPct, setVolPct] = useState(26);
   const [ratePct, setRatePct] = useState(4.5);
   const [steps, setSteps] = useState(60);
+  const [showGlossary, setShowGlossary] = useState(false);
 
   const isModified =
     type !== "put" ||
@@ -348,8 +350,44 @@ export function OptionsDemo() {
               Reset
             </button>
           )}
+
+          <button
+            type="button"
+            aria-expanded={showGlossary}
+            onClick={() => setShowGlossary((v) => !v)}
+            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 px-1 text-xs text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)] sm:min-h-0"
+          >
+            <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            {showGlossary ? "Hide guide" : "Terms"}
+          </button>
         </div>
       </div>
+
+      {showGlossary && (
+        <div className="mt-3 rounded-md bg-[var(--surface)] p-3 text-xs leading-relaxed text-[var(--ink-muted)]">
+          <ul className="space-y-1">
+            <li>
+              <strong className="text-[var(--ink)]">BS vs. CRR:</strong>{" "}
+              Black-Scholes prices European options in closed form; CRR uses an
+              N-step binomial tree that also handles American early exercise.
+            </li>
+            <li>
+              <strong className="text-[var(--ink)]">DTE &amp; IV (σ):</strong>{" "}
+              Days to expiration and annualized implied volatility.
+            </li>
+            <li>
+              <strong className="text-[var(--ink)]">Greeks:</strong> Delta
+              (price sensitivity to Spot), Gamma (change in Delta), Vega (to
+              IV), Theta/d (daily time decay), Rho (to interest rate).
+            </li>
+            <li>
+              <strong className="text-[var(--ink)]">Boundary S*:</strong> Spot
+              price below which exercising an American put immediately beats
+              holding it.
+            </li>
+          </ul>
+        </div>
+      )}
 
       {/* Model comparison strip */}
       <div className="mt-3 grid grid-cols-3 divide-x divide-[var(--border)] rounded-md bg-[var(--surface)] py-2.5 text-center">
@@ -565,7 +603,7 @@ export function OptionsDemo() {
             step={1}
             value={spot}
             onChange={(e) => setSpot(Number(e.target.value))}
-            className="mt-1 w-full accent-[var(--accent)]"
+            className="mt-1 h-8 w-full cursor-pointer accent-[var(--accent)] sm:h-auto"
           />
         </label>
 
@@ -581,7 +619,7 @@ export function OptionsDemo() {
             step={1}
             value={strike}
             onChange={(e) => setStrike(Number(e.target.value))}
-            className="mt-1 w-full accent-[var(--accent)]"
+            className="mt-1 h-8 w-full cursor-pointer accent-[var(--accent)] sm:h-auto"
           />
         </label>
 
@@ -597,7 +635,7 @@ export function OptionsDemo() {
             step={1}
             value={dte}
             onChange={(e) => setDte(Number(e.target.value))}
-            className="mt-1 w-full accent-[var(--accent)]"
+            className="mt-1 h-8 w-full cursor-pointer accent-[var(--accent)] sm:h-auto"
           />
         </label>
 
@@ -613,7 +651,7 @@ export function OptionsDemo() {
             step={1}
             value={volPct}
             onChange={(e) => setVolPct(Number(e.target.value))}
-            className="mt-1 w-full accent-[var(--accent)]"
+            className="mt-1 h-8 w-full cursor-pointer accent-[var(--accent)] sm:h-auto"
           />
         </label>
 
@@ -631,7 +669,7 @@ export function OptionsDemo() {
             step={0.5}
             value={ratePct}
             onChange={(e) => setRatePct(Number(e.target.value))}
-            className="mt-1 w-full accent-[var(--accent)]"
+            className="mt-1 h-8 w-full cursor-pointer accent-[var(--accent)] sm:h-auto"
           />
         </label>
 
@@ -647,7 +685,7 @@ export function OptionsDemo() {
             step={5}
             value={steps}
             onChange={(e) => setSteps(Number(e.target.value))}
-            className="mt-1 w-full accent-[var(--accent)]"
+            className="mt-1 h-8 w-full cursor-pointer accent-[var(--accent)] sm:h-auto"
           />
         </label>
       </div>

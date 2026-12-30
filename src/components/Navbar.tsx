@@ -27,10 +27,17 @@ export function Navbar() {
       return;
     }
 
-    const sectionIds = ["experience", "projects", "about", "contact"];
+    const sectionIds = ["experience", "about", "contact"];
     const updateActive = () => {
       if (window.scrollY < 140) {
         setActiveSection(null);
+        return;
+      }
+      if (
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 24
+      ) {
+        setActiveSection("contact");
         return;
       }
       let current: string | null = null;

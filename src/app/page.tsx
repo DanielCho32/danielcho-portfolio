@@ -90,10 +90,13 @@ export default function HomePage() {
             </div>
             <Link
               href="/projects"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[var(--ink)] px-3.5 py-2 text-xs font-medium text-[var(--bg)] transition-opacity hover:opacity-90 sm:min-h-0"
+              className="group inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline sm:min-h-0"
             >
-              Open Projects &amp; Demos
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              View all demos
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </Link>
           </div>
 

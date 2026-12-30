@@ -1212,7 +1212,7 @@ export function NbaBettingDemo() {
             className={`min-h-[34px] cursor-pointer rounded px-3 py-1 font-medium transition-colors sm:min-h-0 ${
               mode === "interactive"
                 ? "bg-[var(--accent)] font-semibold text-[var(--bg)]"
-                : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                : "text-[var(--ink-muted)] hover:text-[var(--accent)]"
             }`}
           >
             Try It Yourself
@@ -1314,6 +1314,44 @@ export function NbaBettingDemo() {
 
             {showModelPerformance && (
               <div className="space-y-3 border-t border-[var(--border)] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-[11px] text-[var(--ink-faint)] sm:hidden">
+                    Swipe tables horizontally →
+                  </span>
+                  <button
+                    type="button"
+                    aria-expanded={showGlossary}
+                    onClick={() => setShowGlossary((v) => !v)}
+                    className="ml-auto inline-flex min-h-[34px] cursor-pointer items-center gap-1 text-xs text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)] sm:min-h-0"
+                  >
+                    <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    {showGlossary ? "Hide terms" : "Terms"}
+                  </button>
+                </div>
+
+                {showGlossary && (
+                  <div className="rounded-md bg-[var(--bg-subtle)] p-3 text-xs leading-relaxed text-[var(--ink-muted)]">
+                    <ul className="space-y-1.5">
+                      <li>
+                        <strong className="text-[var(--ink)]">Avg Error (MAE) &amp; CRPS:</strong>{" "}
+                        How far off predictions are on unseen games (lower = more accurate).
+                      </li>
+                      <li>
+                        <strong className="text-[var(--ink)]">Brier Score:</strong>{" "}
+                        Measures how accurate win probabilities are (0.250 = coin flip; lower = better than DraftKings).
+                      </li>
+                      <li>
+                        <strong className="text-[var(--ink)]">4.5% House Edge:</strong>{" "}
+                        DraftKings charges a fee (vig) on standard Over/Under odds, so random guessing loses 4.5% on average.
+                      </li>
+                      <li>
+                        <strong className="text-[var(--ink)]">Quarter-Kelly:</strong>{" "}
+                        Scales bet size up on stronger edges, capped at 25% of full Kelly to protect the bankroll.
+                      </li>
+                    </ul>
+                  </div>
+                )}
+
                 {/* Live Paper-Trading Results vs Baselines */}
                 <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--bg-subtle)]/40">
                   <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2 text-xs">
@@ -1626,8 +1664,88 @@ export function NbaBettingDemo() {
 
               {data.paper_trading.recent_bets &&
               data.paper_trading.recent_bets.length > 0 ? (
-                <div className="overflow-x-auto rounded-md bg-[var(--surface)]">
-                  <table className="w-full text-left text-xs">
+                <div className="rounded-md bg-[var(--surface)]">
+                  {/* Mobile stacked cards (no sideways clipping on phones) */}
+                  <div className="divide-y divide-[var(--border)] sm:hidden">
+                    {data.paper_trading.recent_bets.map((bet, idx) => {
+                      const statusStyle =
+                        bet.status === "WIN"
+                          ? "bg-emerald-500/15 text-[var(--positive)]"
+                          : bet.status === "LOSS"
+                            ? "bg-rose-500/15 text-[var(--negative)]"
+                            : "bg-[var(--bg-subtle)] text-[var(--ink-muted)]";
+                      const inspectBet = () => {
+                        const targetTeam = data.teams.find(
+                          (t) => t.tricode === bet.team
+                        );
+                        if (targetTeam) {
+                          setTeamCode(bet.team);
+                          if (
+                            bet.opponent &&
+                            data.teams.some((t) => t.tricode === bet.opponent)
+                          ) {
+                            setOppCode(bet.opponent);
+                          } else if (bet.team === oppCode) {
+                            const alt = data.teams.find(
+                              (t) => t.tricode !== bet.team
+                            );
+                            if (alt) setOppCode(alt.tricode);
+                          }
+                          if (bet.venue === "home" || bet.venue === "away") {
+                            setVenue(bet.venue);
+                          }
+                          setUserEditedLineup(false);
+                          setOutIds(targetTeam.inactive_ids ?? []);
+                          setTab("sandbox");
+                        }
+                      };
+                      return (
+                        <button
+                          key={`mob-${bet.game_date}-${bet.player}-${bet.stat}-${idx}`}
+                          type="button"
+                          onClick={inspectBet}
+                          className="group flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-[var(--bg-subtle)]"
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex items-center gap-1.5 text-xs">
+                              <span className="font-medium text-[var(--ink)] group-hover:text-[var(--accent)]">
+                                {initialLastName(bet.player)}
+                              </span>
+                              <span className="font-mono-clean text-[11px] text-[var(--ink-muted)]">
+                                ({bet.team})
+                              </span>
+                              <ArrowRight
+                                aria-hidden="true"
+                                className="h-3 w-3 shrink-0 text-[var(--ink-faint)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]"
+                              />
+                            </div>
+                            <p className="font-mono-clean text-[11px] text-[var(--ink)] tabular-nums">
+                              {bet.side === "OVER" ? "O" : "U"} {bet.line}{" "}
+                              {bet.stat}{" "}
+                              <span className="text-[var(--ink-faint)]">
+                                ({decimalToAmerican(bet.decimal_odds)}) ·{" "}
+                                {bet.matchup ?? formatShortDate(bet.game_date)}
+                              </span>
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 flex-col items-end gap-1 font-mono-clean text-[11px] tabular-nums">
+                            <span className="font-semibold text-[var(--positive)]">
+                              +{bet.ev_pct.toFixed(1)}% EV
+                            </span>
+                            <span
+                              className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${statusStyle}`}
+                            >
+                              {bet.status}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop full table */}
+                  <div className="hidden overflow-x-auto sm:block">
+                    <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
                         <th className="px-2.5 py-1.5 font-medium">Player</th>
@@ -1739,6 +1857,7 @@ export function NbaBettingDemo() {
                       })}
                     </tbody>
                   </table>
+                  </div>
                   <div className="space-y-1 border-t border-[var(--border)] px-3 py-2.5 text-[11px] leading-relaxed text-[var(--ink-faint)]">
                     <p>
                       <strong className="font-medium text-[var(--ink-muted)]">
@@ -1964,6 +2083,9 @@ export function NbaBettingDemo() {
               </div>
 
               <div className="mt-3 overflow-x-auto rounded-md bg-[var(--surface)]">
+                <div className="border-b border-[var(--border)] px-2.5 py-1 text-right font-mono-clean text-[11px] text-[var(--ink-faint)] sm:hidden">
+                  Swipe table →
+                </div>
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
