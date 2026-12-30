@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowRight, Clock, HelpCircle } from "lucide-react";
+import rawSnapshot from "../../public/data/nba_engine_snapshot.json";
 
 interface DkLine {
   line: number;
@@ -539,43 +540,24 @@ function EquityCurveChart({
   );
 }
 
+const STATIC_SNAPSHOT = rawSnapshot as unknown as EngineSnapshot;
+
 export function NbaBettingDemo() {
-  const [data, setData] = useState<EngineSnapshot | null>(null);
-  const [error, setError] = useState(false);
+  const data = STATIC_SNAPSHOT;
 
   const [mode, setMode] = useState<"overview" | "interactive">("overview");
   const [tab, setTab] = useState<"baselines" | "picks" | "sandbox" | "shrinkage">("baselines");
   const [teamCode, setTeamCode] = useState("HOU");
   const [oppCode, setOppCode] = useState("LAL");
   const [venue, setVenue] = useState<"home" | "away">("home");
-  const [modelId, setModelId] = useState("v2.1_ensemble");
+  const [modelId, setModelId] = useState(
+    STATIC_SNAPSHOT.available_models[0]?.id ?? "v2.1_ensemble"
+  );
   const [outIds, setOutIds] = useState<number[]>([]);
   const [shrinkWeight, setShrinkWeight] = useState(70);
   const [showGlossary, setShowGlossary] = useState(false);
 
   const countdown = useNextUpdateCountdown();
-
-  useEffect(() => {
-    let active = true;
-    fetch("/data/nba_engine_snapshot.json")
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to load snapshot");
-        return res.json() as Promise<EngineSnapshot>;
-      })
-      .then((json) => {
-        if (!active) return;
-        setData(json);
-        if (json.available_models.length > 0) {
-          setModelId(json.available_models[0].id);
-        }
-      })
-      .catch(() => {
-        if (active) setError(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const team = useMemo(() => {
     if (!data) return null;
@@ -715,20 +697,8 @@ export function NbaBettingDemo() {
       .filter((x): x is NonNullable<typeof x> => x !== null);
   }, [data]);
 
-  if (error) {
-    return (
-      <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4 text-xs text-[var(--ink-muted)]">
-        Unable to load NBA Prop Engine snapshot.
-      </div>
-    );
-  }
-
-  if (!data || !team) {
-    return (
-      <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-6 text-center text-xs text-[var(--ink-faint)]">
-        Loading live NBA Prop Engine snapshot…
-      </div>
-    );
+  if (!team) {
+    return null;
   }
 
   const gradedPaperModels = data.paper_trading.by_model.filter(
