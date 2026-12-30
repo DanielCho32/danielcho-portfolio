@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Clock, HelpCircle } from "lucide-react";
+import { ArrowRight, ChevronDown, Clock, HelpCircle } from "lucide-react";
 import rawSnapshot from "../../public/data/nba_engine_snapshot.json";
 
 interface DkLine {
@@ -104,6 +104,7 @@ interface EquityPoint {
 }
 
 interface EngineSnapshot {
+  generated_at_utc?: string;
   season: string;
   as_of_date: string;
   available_models: { id: string; label: string }[];
@@ -729,11 +730,32 @@ function EquityCurveChart({
   );
 }
 
+function getSyncedDateIso(generatedAtUtc?: string, fallback?: string): string {
+  if (generatedAtUtc) {
+    const dt = new Date(generatedAtUtc);
+    if (!Number.isNaN(dt.getTime())) {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Toronto",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(dt);
+      const y = parts.find((p) => p.type === "year")?.value;
+      const m = parts.find((p) => p.type === "month")?.value;
+      const d = parts.find((p) => p.type === "day")?.value;
+      if (y && m && d) return `${y}-${m}-${d}`;
+    }
+  }
+  return fallback ?? "";
+}
+
 export function NbaBettingDemo() {
   const data = STATIC_SNAPSHOT;
+  const syncedDateIso = getSyncedDateIso(data.generated_at_utc, data.as_of_date);
 
   const [mode, setMode] = useState<"overview" | "interactive">("overview");
-  const [tab, setTab] = useState<"baselines" | "picks" | "sandbox">("baselines");
+  const [tab, setTab] = useState<"sandbox" | "picks">("sandbox");
+  const [showModelPerformance, setShowModelPerformance] = useState(false);
   const [teamCode, setTeamCode] = useState("HOU");
   const [oppCode, setOppCode] = useState("LAL");
   const [venue, setVenue] = useState<"home" | "away">("home");
@@ -1189,7 +1211,7 @@ export function NbaBettingDemo() {
             onClick={() => setMode("interactive")}
             className={`min-h-[34px] cursor-pointer rounded px-3 py-1 font-medium transition-colors sm:min-h-0 ${
               mode === "interactive"
-                ? "bg-[var(--ink)] text-[var(--bg)]"
+                ? "bg-[var(--accent)] font-semibold text-[var(--bg)]"
                 : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
             }`}
           >
@@ -1200,7 +1222,7 @@ export function NbaBettingDemo() {
         <div className="inline-flex items-center gap-1.5 font-mono-clean text-xs text-[var(--ink-faint)] tabular-nums">
           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
           <span>
-            Synced {formatShortDate(data.as_of_date)}
+            Synced {formatShortDate(syncedDateIso)}
             {countdown ? ` · Next run in ${countdown}` : ""}
           </span>
         </div>
@@ -1256,14 +1278,206 @@ export function NbaBettingDemo() {
             </div>
           )}
 
-          {/* Clean Overview Equity Curve: v1 -> v2.0 -> v2.1 vs Random */}
+          {/* Clean Overview Equity Curve: v1 -> v2.0 -> v2.1 vs Random (+ optional Compare All) */}
           {data.paper_trading.equity_curves && (
             <EquityCurveChart
               curves={data.paper_trading.equity_curves}
               dateRange={data.paper_trading.date_range}
-              allowCompareAll={false}
+              allowCompareAll={true}
             />
           )}
+
+          {/* Collapsible Statistical Breakdown & Model Performance Tables */}
+          <div className="rounded-md bg-[var(--surface)]">
+            <button
+              type="button"
+              aria-expanded={showModelPerformance}
+              onClick={() => setShowModelPerformance((v) => !v)}
+              className="flex min-h-[42px] w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--bg-subtle)]/60 sm:min-h-0"
+            >
+              <div>
+                <p className="text-xs font-semibold text-[var(--ink)]">
+                  See Model Performance
+                </p>
+                <p className="text-[11px] text-[var(--ink-faint)]">
+                  Click to view statistical benchmarks, paper-bet ledger, and
+                  out-of-sample accuracy
+                </p>
+              </div>
+              <ChevronDown
+                aria-hidden="true"
+                className={`h-4 w-4 shrink-0 text-[var(--ink-faint)] transition-transform duration-200 ${
+                  showModelPerformance ? "rotate-180 text-[var(--accent)]" : ""
+                }`}
+              />
+            </button>
+
+            {showModelPerformance && (
+              <div className="space-y-3 border-t border-[var(--border)] p-3">
+                {/* Live Paper-Trading Results vs Baselines */}
+                <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--bg-subtle)]/40">
+                  <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2 text-xs">
+                    <span className="font-medium text-[var(--ink)]">
+                      Live Pre-Tip Paper Ledger vs. Baselines
+                    </span>
+                    <span className="font-mono-clean text-[11px] text-[var(--ink-faint)]">
+                      Lower Brier = sharper win probabilities
+                    </span>
+                  </div>
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
+                        <th className="px-3 py-1.5 font-medium">Model / Baseline</th>
+                        <th className="px-2 py-1.5 text-right font-medium">Record</th>
+                        <th className="px-2 py-1.5 text-right font-medium">Win %</th>
+                        <th className="px-2 py-1.5 text-right font-medium">Flat ROI</th>
+                        <th className="px-2.5 py-1.5 text-right font-medium">Brier</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px] tabular-nums">
+                      {gradedPaperModels.map((m) => {
+                        const meta = getModelMeta(m.model_id);
+                        return (
+                          <tr
+                            key={m.model_id}
+                            className={
+                              m.model_id === "v2.1_ensemble"
+                                ? "bg-[var(--accent-soft)]/45"
+                                : ""
+                            }
+                          >
+                            <td className="px-3 py-2 font-sans">
+                              <p className="font-medium text-[var(--ink)]">
+                                {meta.name}
+                              </p>
+                              {meta.desc && (
+                                <p className="mt-0.5 hidden text-[11px] leading-snug text-[var(--ink-faint)] sm:block">
+                                  {meta.desc}
+                                </p>
+                              )}
+                            </td>
+                            <td className="px-2 py-2 text-right whitespace-nowrap text-[var(--ink-muted)]">
+                              {m.wins}-{m.losses}
+                            </td>
+                            <td className="px-2 py-2 text-right whitespace-nowrap text-[var(--ink)]">
+                              {(m.win_rate * 100).toFixed(1)}%
+                            </td>
+                            <td
+                              className={`px-2 py-2 text-right whitespace-nowrap font-semibold ${
+                                m.flat_roi_pct >= 0
+                                  ? "text-[var(--positive)]"
+                                  : "text-[var(--negative)]"
+                              }`}
+                            >
+                              {m.flat_roi_pct >= 0 ? "+" : ""}
+                              {m.flat_roi_pct.toFixed(1)}%
+                            </td>
+                            <td className="px-2.5 py-2 text-right whitespace-nowrap font-medium text-[var(--ink)]">
+                              {m.model_brier?.toFixed(3) ?? "—"}
+                            </td>
+                          </tr>
+                        );
+                      })}
+
+                      {v21Ledger?.book_brier != null && (
+                        <tr className="bg-[var(--bg-subtle)]/50 text-[var(--ink-muted)]">
+                          <td className="px-3 py-2 font-sans">
+                            <p className="font-medium">DraftKings Market (Implied)</p>
+                            <p className="mt-0.5 hidden text-[11px] text-[var(--ink-faint)] sm:block">
+                              Win probability implied directly by DraftKings odds
+                            </p>
+                          </td>
+                          <td className="px-2 py-2 text-right">Market</td>
+                          <td className="px-2 py-2 text-right">52.4%</td>
+                          <td className="px-2 py-2 text-right">0.0%</td>
+                          <td className="px-2.5 py-2 text-right">
+                            {v21Ledger.book_brier.toFixed(3)}
+                          </td>
+                        </tr>
+                      )}
+
+                      <tr className="bg-[var(--bg-subtle)]/80 text-[var(--ink-faint)]">
+                        <td className="px-3 py-2 font-sans">
+                          <p className="font-medium">
+                            Random Guessing (4.5% House Edge)
+                          </p>
+                          <p className="mt-0.5 hidden text-[11px] sm:block">
+                            50/50 coin flip on standard Over/Under lines
+                          </p>
+                        </td>
+                        <td className="px-2 py-2 text-right">Baseline</td>
+                        <td className="px-2 py-2 text-right">50.0%</td>
+                        <td className="px-2 py-2 text-right">-4.5%</td>
+                        <td className="px-2.5 py-2 text-right">0.250</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* 2026-27 Holdout Accuracy Ladder */}
+                <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--bg-subtle)]/40">
+                  <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2 text-xs">
+                    <span className="font-medium text-[var(--ink)]">
+                      Out-of-Sample Accuracy (9,552 Unseen 2026–27 Games)
+                    </span>
+                    <span className="font-mono-clean text-[11px] text-[var(--ink-faint)] tabular-nums">
+                      Minutes Avg Error: {data.stage_b_test.mae_stage_b.toFixed(2)}m
+                      vs {data.stage_b_test.mae_eb_baseline.toFixed(2)}m naive
+                    </span>
+                  </div>
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
+                        <th className="px-3 py-1.5 font-medium">Model</th>
+                        <th className="px-2.5 py-1.5 text-right font-medium">
+                          PTS Avg Error
+                        </th>
+                        <th className="px-2.5 py-1.5 text-right font-medium">CRPS</th>
+                        <th className="px-2.5 py-1.5 text-right font-medium">
+                          AST Avg Error
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px] tabular-nums">
+                      {modelLadderRows.map((row) => {
+                        const meta = getModelMeta(row.name);
+                        return (
+                          <tr
+                            key={row.name}
+                            className={
+                              row.name === "Tier3+2_Ensemble"
+                                ? "bg-[var(--accent-soft)]/50"
+                                : ""
+                            }
+                          >
+                            <td className="px-3 py-2 font-sans">
+                              <p className="font-medium text-[var(--ink)]">
+                                {meta.name}
+                              </p>
+                              {meta.desc && (
+                                <p className="mt-0.5 hidden text-[11px] text-[var(--ink-faint)] sm:block">
+                                  {meta.desc}
+                                </p>
+                              )}
+                            </td>
+                            <td className="px-2.5 py-2 text-right text-[var(--ink)]">
+                              {row.pts.mae.toFixed(3)}
+                            </td>
+                            <td className="px-2.5 py-2 text-right text-[var(--ink-muted)]">
+                              {row.pts.crps.toFixed(3)}
+                            </td>
+                            <td className="px-2.5 py-2 text-right text-[var(--ink)]">
+                              {row.ast.mae.toFixed(3)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Compact non-redundant pipeline facts strip */}
           <div className="grid gap-3 rounded-md bg-[var(--surface)] p-3 text-xs sm:grid-cols-3 sm:divide-x sm:divide-[var(--border)]">
@@ -1306,17 +1520,20 @@ export function NbaBettingDemo() {
                 setMode("interactive");
                 setTab("sandbox");
               }}
-              className="inline-flex min-h-[38px] w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 sm:min-h-0"
+              className="group inline-flex min-h-[38px] w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 sm:min-h-0"
             >
               Try It Yourself
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </button>
           </div>
         </div>
       )}
 
       {/* =====================================================================
-          MODE 2: TRY IT YOURSELF (3 Focused Tabs: Performance -> Picks -> Sandbox)
+          MODE 2: TRY IT YOURSELF (Purely hands-on tinkering: Sandbox & Picks)
          ===================================================================== */}
       {mode === "interactive" && (
         <div className="mt-3">
@@ -1328,7 +1545,7 @@ export function NbaBettingDemo() {
             >
               {(
                 [
-                  { id: "baselines", label: "Model Performance" },
+                  { id: "sandbox", label: "Lineup Sandbox" },
                   {
                     id: "picks",
                     label: `Model Picks${
@@ -1337,7 +1554,6 @@ export function NbaBettingDemo() {
                         : ""
                     }`,
                   },
-                  { id: "sandbox", label: "Lineup Sandbox" },
                 ] as const
               ).map((t) => (
                 <button
@@ -1392,181 +1608,6 @@ export function NbaBettingDemo() {
                   Kelly to protect the bankroll.
                 </li>
               </ul>
-            </div>
-          )}
-
-          {/* TAB 1: Model Performance */}
-          {tab === "baselines" && (
-            <div className="mt-3 space-y-3">
-              {data.paper_trading.equity_curves && (
-                <EquityCurveChart
-                  curves={data.paper_trading.equity_curves}
-                  dateRange={data.paper_trading.date_range}
-                  allowCompareAll={true}
-                />
-              )}
-
-              {/* Live Paper-Trading Results vs Baselines */}
-              <div className="overflow-x-auto rounded-md bg-[var(--surface)]">
-                <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2 text-xs">
-                  <span className="font-medium text-[var(--ink)]">
-                    Live Pre-Tip Paper Ledger vs. Baselines
-                  </span>
-                  <span className="font-mono-clean text-[11px] text-[var(--ink-faint)]">
-                    Lower Brier = sharper win probabilities
-                  </span>
-                </div>
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
-                      <th className="px-3 py-1.5 font-medium">Model / Baseline</th>
-                      <th className="px-2 py-1.5 text-right font-medium">Record</th>
-                      <th className="px-2 py-1.5 text-right font-medium">Win %</th>
-                      <th className="px-2 py-1.5 text-right font-medium">Flat ROI</th>
-                      <th className="px-2.5 py-1.5 text-right font-medium">Brier</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px] tabular-nums">
-                    {gradedPaperModels.map((m) => {
-                      const meta = getModelMeta(m.model_id);
-                      return (
-                        <tr
-                          key={m.model_id}
-                          className={
-                            m.model_id === "v2.1_ensemble"
-                              ? "bg-[var(--accent-soft)]/45"
-                              : ""
-                          }
-                        >
-                          <td className="px-3 py-2 font-sans">
-                            <p className="font-medium text-[var(--ink)]">
-                              {meta.name}
-                            </p>
-                            {meta.desc && (
-                              <p className="mt-0.5 hidden text-[11px] leading-snug text-[var(--ink-faint)] sm:block">
-                                {meta.desc}
-                              </p>
-                            )}
-                          </td>
-                          <td className="px-2 py-2 text-right whitespace-nowrap text-[var(--ink-muted)]">
-                            {m.wins}-{m.losses}
-                          </td>
-                          <td className="px-2 py-2 text-right whitespace-nowrap text-[var(--ink)]">
-                            {(m.win_rate * 100).toFixed(1)}%
-                          </td>
-                          <td
-                            className={`px-2 py-2 text-right whitespace-nowrap font-semibold ${
-                              m.flat_roi_pct >= 0
-                                ? "text-[var(--positive)]"
-                                : "text-[var(--negative)]"
-                            }`}
-                          >
-                            {m.flat_roi_pct >= 0 ? "+" : ""}
-                            {m.flat_roi_pct.toFixed(1)}%
-                          </td>
-                          <td className="px-2.5 py-2 text-right whitespace-nowrap font-medium text-[var(--ink)]">
-                            {m.model_brier?.toFixed(3) ?? "—"}
-                          </td>
-                        </tr>
-                      );
-                    })}
-
-                    {v21Ledger?.book_brier != null && (
-                      <tr className="bg-[var(--bg-subtle)]/50 text-[var(--ink-muted)]">
-                        <td className="px-3 py-2 font-sans">
-                          <p className="font-medium">DraftKings Market (Implied)</p>
-                          <p className="mt-0.5 hidden text-[11px] text-[var(--ink-faint)] sm:block">
-                            Win probability implied directly by DraftKings odds
-                          </p>
-                        </td>
-                        <td className="px-2 py-2 text-right">Market</td>
-                        <td className="px-2 py-2 text-right">52.4%</td>
-                        <td className="px-2 py-2 text-right">0.0%</td>
-                        <td className="px-2.5 py-2 text-right">
-                          {v21Ledger.book_brier.toFixed(3)}
-                        </td>
-                      </tr>
-                    )}
-
-                    <tr className="bg-[var(--bg-subtle)]/80 text-[var(--ink-faint)]">
-                      <td className="px-3 py-2 font-sans">
-                        <p className="font-medium">
-                          Random Guessing (4.5% House Edge)
-                        </p>
-                        <p className="mt-0.5 hidden text-[11px] sm:block">
-                          50/50 coin flip on standard Over/Under lines
-                        </p>
-                      </td>
-                      <td className="px-2 py-2 text-right">Baseline</td>
-                      <td className="px-2 py-2 text-right">50.0%</td>
-                      <td className="px-2 py-2 text-right">-4.5%</td>
-                      <td className="px-2.5 py-2 text-right">0.250</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              {/* 2026-27 Holdout Accuracy Ladder */}
-              <div className="overflow-x-auto rounded-md bg-[var(--surface)]">
-                <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2 text-xs">
-                  <span className="font-medium text-[var(--ink)]">
-                    Out-of-Sample Accuracy (9,552 Unseen 2026–27 Games)
-                  </span>
-                  <span className="font-mono-clean text-[11px] text-[var(--ink-faint)] tabular-nums">
-                    Minutes Avg Error: {data.stage_b_test.mae_stage_b.toFixed(2)}m
-                    vs {data.stage_b_test.mae_eb_baseline.toFixed(2)}m naive
-                  </span>
-                </div>
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
-                      <th className="px-3 py-1.5 font-medium">Model</th>
-                      <th className="px-2.5 py-1.5 text-right font-medium">
-                        PTS Avg Error
-                      </th>
-                      <th className="px-2.5 py-1.5 text-right font-medium">CRPS</th>
-                      <th className="px-2.5 py-1.5 text-right font-medium">
-                        AST Avg Error
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px] tabular-nums">
-                    {modelLadderRows.map((row) => {
-                      const meta = getModelMeta(row.name);
-                      return (
-                        <tr
-                          key={row.name}
-                          className={
-                            row.name === "Tier3+2_Ensemble"
-                              ? "bg-[var(--accent-soft)]/50"
-                              : ""
-                          }
-                        >
-                          <td className="px-3 py-2 font-sans">
-                            <p className="font-medium text-[var(--ink)]">
-                              {meta.name}
-                            </p>
-                            {meta.desc && (
-                              <p className="mt-0.5 hidden text-[11px] text-[var(--ink-faint)] sm:block">
-                                {meta.desc}
-                              </p>
-                            )}
-                          </td>
-                          <td className="px-2.5 py-2 text-right text-[var(--ink)]">
-                            {row.pts.mae.toFixed(3)}
-                          </td>
-                          <td className="px-2.5 py-2 text-right text-[var(--ink-muted)]">
-                            {row.pts.crps.toFixed(3)}
-                          </td>
-                          <td className="px-2.5 py-2 text-right text-[var(--ink)]">
-                            {row.ast.mae.toFixed(3)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
             </div>
           )}
 
@@ -2029,7 +2070,7 @@ export function NbaBettingDemo() {
 
       {/* Footer metadata */}
       <div className="mt-3.5 border-t border-[var(--border)] pt-2.5 font-mono-clean text-xs text-[var(--ink-faint)]">
-        Last Updated {data.as_of_date} · Auto-synced twice daily (9:00 AM &amp;
+        Last Updated {syncedDateIso} · Auto-synced twice daily (9:00 AM &amp;
         6:00 PM ET)
       </div>
     </div>
