@@ -163,6 +163,53 @@ const MODEL_META: Record<string, { name: string; desc: string }> = {
 const ALTITUDE_TEAMS = new Set(["DEN", "UTA"]);
 const NAME_SUFFIXES = new Set(["Jr.", "Sr.", "II", "III", "IV", "V"]);
 
+const ESPN_INJURIES_URL =
+  "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries";
+
+const ESPN_TEAM_TO_TRICODE: Record<string, string> = {
+  "Atlanta Hawks": "ATL",
+  "Boston Celtics": "BOS",
+  "Brooklyn Nets": "BKN",
+  "Charlotte Hornets": "CHA",
+  "Chicago Bulls": "CHI",
+  "Cleveland Cavaliers": "CLE",
+  "Dallas Mavericks": "DAL",
+  "Denver Nuggets": "DEN",
+  "Detroit Pistons": "DET",
+  "Golden State Warriors": "GSW",
+  "Houston Rockets": "HOU",
+  "Indiana Pacers": "IND",
+  "LA Clippers": "LAC",
+  "Los Angeles Clippers": "LAC",
+  "Los Angeles Lakers": "LAL",
+  "Memphis Grizzlies": "MEM",
+  "Miami Heat": "MIA",
+  "Milwaukee Bucks": "MIL",
+  "Minnesota Timberwolves": "MIN",
+  "New Orleans Pelicans": "NOP",
+  "New York Knicks": "NYK",
+  "Oklahoma City Thunder": "OKC",
+  "Orlando Magic": "ORL",
+  "Philadelphia 76ers": "PHI",
+  "Phoenix Suns": "PHX",
+  "Portland Trail Blazers": "POR",
+  "Sacramento Kings": "SAC",
+  "San Antonio Spurs": "SAS",
+  "Toronto Raptors": "TOR",
+  "Utah Jazz": "UTA",
+  "Washington Wizards": "WAS",
+};
+
+function normName(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
 function shortPlayerName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/);
   if (parts.length >= 2 && NAME_SUFFIXES.has(parts[parts.length - 1])) {
@@ -665,13 +712,108 @@ export function NbaBettingDemo() {
       STATIC_SNAPSHOT.teams[0];
     return initial?.inactive_ids ?? [];
   });
+  const [userEditedLineup, setUserEditedLineup] = useState(false);
+  const [liveInjuries, setLiveInjuries] = useState<Record<string, TeamInjury[]> | null>(
+    null
+  );
   const [showGlossary, setShowGlossary] = useState(false);
 
   const countdown = useNextUpdateCountdown();
 
+  // Lightweight live ESPN injury fetch (on load + every 5 min, silent fallback to snapshot)
+  useEffect(() => {
+    let active = true;
+    const fetchLive = async () => {
+      try {
+        const res = await fetch(ESPN_INJURIES_URL, { cache: "no-store" });
+        if (!res.ok) return;
+        const payload = (await res.json()) as {
+          injuries?: Array<{
+            displayName?: string;
+            injuries?: Array<{
+              status?: string;
+              shortComment?: string;
+              athlete?: { displayName?: string; shortName?: string };
+              details?: { side?: string; type?: string; detail?: string };
+            }>;
+          }>;
+        };
+        const byTeam: Record<string, TeamInjury[]> = {};
+        for (const teamObj of payload.injuries ?? []) {
+          const tri = ESPN_TEAM_TO_TRICODE[(teamObj.displayName ?? "").trim()];
+          if (!tri) continue;
+          const list: TeamInjury[] = [];
+          for (const inj of teamObj.injuries ?? []) {
+            const name = (
+              inj.athlete?.displayName ||
+              inj.athlete?.shortName ||
+              ""
+            ).trim();
+            const status = (inj.status || "").trim();
+            if (!name || !status) continue;
+            const d = inj.details ?? {};
+            const parts = [d.side, d.type, d.detail]
+              .map((s) => (s || "").trim())
+              .filter((s) => s && s.toLowerCase() !== "not specified");
+            const reason = parts.join(" ") || (inj.shortComment || status).trim();
+            list.push({ name, status, reason });
+          }
+          byTeam[tri] = list;
+        }
+        if (active && Object.keys(byTeam).length > 0) {
+          setLiveInjuries(byTeam);
+        }
+      } catch {
+        // Silent fallback to static snapshot injuries
+      }
+    };
+
+    fetchLive();
+    const id = setInterval(fetchLive, 5 * 60 * 1000);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, []);
+
   const team = useMemo(() => {
     return data.teams.find((t) => t.tricode === teamCode) ?? data.teams[0] ?? null;
   }, [data, teamCode]);
+
+  // Filter injuries strictly to players in this team's 8-man modeled rotation (ignores 3rd-string bench)
+  const rotationInjuries = useMemo(() => {
+    if (!team) return { list: [] as (TeamInjury & { playerId: number })[], outPlayerIds: [] as number[] };
+    const rawList = liveInjuries?.[team.tricode] ?? team.injuries ?? [];
+    const rosterByNorm = new Map(team.roster.map((p) => [normName(p.name), p]));
+    const matched: (TeamInjury & { playerId: number })[] = [];
+    const outPlayerIds: number[] = [];
+
+    for (const inj of rawList) {
+      const rp = rosterByNorm.get(normName(inj.name));
+      if (!rp) continue; // Skip non-rotation / 3rd-string players who don't impact the model
+      matched.push({ ...inj, name: rp.name, playerId: rp.id });
+      if (inj.status.toLowerCase() === "out") {
+        outPlayerIds.push(rp.id);
+      }
+    }
+
+    matched.sort((a, b) =>
+      a.status === "Out" && b.status !== "Out"
+        ? -1
+        : b.status === "Out" && a.status !== "Out"
+          ? 1
+          : 0
+    );
+
+    return { list: matched, outPlayerIds };
+  }, [team, liveInjuries]);
+
+  // Sync live OUT players automatically when live ESPN data arrives (unless user manually edited)
+  useEffect(() => {
+    if (liveInjuries && !userEditedLineup) {
+      setOutIds(rotationInjuries.outPlayerIds);
+    }
+  }, [liveInjuries, rotationInjuries.outPlayerIds, userEditedLineup]);
 
   // Map any team playing on the latest slate to its actual opponent & Home/Away venue
   const scheduledMatchups = useMemo(() => {
@@ -733,6 +875,7 @@ export function NbaBettingDemo() {
 
   const toggleOut = (id: number) => {
     if (!team) return;
+    setUserEditedLineup(true);
     setOutIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
       if (team.roster.length - (prev.length + 1) < 5) return prev;
@@ -1313,6 +1456,7 @@ export function NbaBettingDemo() {
                                 if (bet.venue === "home" || bet.venue === "away") {
                                   setVenue(bet.venue);
                                 }
+                                setUserEditedLineup(false);
                                 setOutIds(targetTeam.inactive_ids ?? []);
                                 setTab("sandbox");
                               }
@@ -1412,6 +1556,7 @@ export function NbaBettingDemo() {
                       const nextTeamObj = data.teams.find(
                         (t) => t.tricode === nextTeamCode
                       );
+                      setUserEditedLineup(false);
                       setOutIds(nextTeamObj?.inactive_ids ?? []);
                     }}
                     className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--ink)] outline-none focus:border-[var(--accent)]"
@@ -1496,25 +1641,25 @@ export function NbaBettingDemo() {
                 points, and assists redistribute across the remaining roster.
               </p>
 
-              {team.injuries && team.injuries.length > 0 && (
-                <div className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800 dark:text-amber-300">
-                  <strong className="font-medium">Injury report:</strong>{" "}
-                  {[...team.injuries]
-                    .sort((a, b) =>
-                      a.status === "Out" && b.status !== "Out"
-                        ? -1
-                        : b.status === "Out" && a.status !== "Out"
-                          ? 1
-                          : 0
-                    )
-                    .slice(0, 4)
-                    .map(
-                      (inj) =>
-                        `${initialLastName(inj.name)} (${inj.status}${
-                          inj.reason ? ` — ${inj.reason}` : ""
-                        })`
-                    )
-                    .join(" · ")}
+              {rotationInjuries.list.length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+                  <span>
+                    <strong className="font-medium">Rotation injuries:</strong>{" "}
+                    {rotationInjuries.list
+                      .map(
+                        (inj) =>
+                          `${initialLastName(inj.name)} (${inj.status}${
+                            inj.reason ? ` — ${inj.reason}` : ""
+                          })`
+                      )
+                      .join(" · ")}
+                  </span>
+                  {liveInjuries && (
+                    <span className="inline-flex shrink-0 items-center gap-1 font-mono-clean text-[9px] uppercase tracking-wider opacity-80">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      Live ESPN
+                    </span>
+                  )}
                 </div>
               )}
 
@@ -1522,7 +1667,9 @@ export function NbaBettingDemo() {
                 {team.roster
                   .filter(
                     (p) =>
-                      p.starter || (team.inactive_ids ?? []).includes(p.id)
+                      p.starter ||
+                      rotationInjuries.outPlayerIds.includes(p.id) ||
+                      outIds.includes(p.id)
                   )
                   .map((p) => {
                     const isOut = outIds.includes(p.id);
@@ -1544,7 +1691,10 @@ export function NbaBettingDemo() {
                 {outIds.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setOutIds([])}
+                    onClick={() => {
+                      setUserEditedLineup(true);
+                      setOutIds([]);
+                    }}
                     className="ml-auto cursor-pointer text-[11px] font-medium text-[var(--accent)] hover:underline"
                   >
                     Reset all healthy
@@ -1569,9 +1719,8 @@ export function NbaBettingDemo() {
                     {projections.map((p) => {
                       const dk = p.dk_pts;
                       const diff = dk ? p.projPts - dk.line : null;
-                      const injMatch = team.injuries?.find(
-                        (inj) =>
-                          inj.name.toLowerCase() === p.name.toLowerCase()
+                      const injMatch = rotationInjuries.list.find(
+                        (inj) => inj.playerId === p.id
                       );
                       return (
                         <tr key={p.id} className={p.isOut ? "opacity-55" : ""}>
