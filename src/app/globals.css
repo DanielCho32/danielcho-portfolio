@@ -8,7 +8,7 @@
   --surface: #ffffff;
   --ink: #0f172a;
   --ink-muted: #475569;
-  --ink-faint: #64748b;
+  --ink-faint: #526071;
   --border: #e2e8f0;
   --accent: #1d4ed8;
   --accent-soft: #eff6ff;
@@ -18,10 +18,10 @@
   --bg: #0b0d10;
   --bg-subtle: #111418;
   --surface: #14181e;
-  --ink: #f1f5f9;
-  --ink-muted: #94a3b8;
-  --ink-faint: #64748b;
-  --border: #1e242c;
+  --ink: #f8fafc;
+  --ink-muted: #cbd5e1;
+  --ink-faint: #94a3b8;
+  --border: #232a34;
   --accent: #60a5fa;
   --accent-soft: #172554;
 }
@@ -45,12 +45,29 @@
     background-color: var(--bg);
     color: var(--ink);
     font-family:
-      "Inter",
+      var(--font-sans),
       -apple-system,
       BlinkMacSystemFont,
       "Segoe UI",
       Roboto,
       sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 
   ::selection {
@@ -61,7 +78,7 @@
 
 .font-mono-clean {
   font-family:
-    "JetBrains Mono",
+    var(--font-mono),
     ui-monospace,
     SFMono-Regular,
     Menlo,
@@ -79,5 +96,16 @@
   html {
     background: #ffffff !important;
     color: #0f172a !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  section {
+    border-top: none !important;
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
   }
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Mail, MapPin } from "lucide-react";
 import { portfolio } from "@/data/portfolio";
 import { Navbar } from "@/components/Navbar";
 import { ResumeSection } from "@/components/ResumeSection";
@@ -7,13 +7,15 @@ import { AboutGallerySection } from "@/components/AboutGallerySection";
 import { ContactSection } from "@/components/ContactSection";
 
 export default function HomePage() {
+  const hasLinkedIn = Boolean(portfolio.contact.linkedin);
+
   return (
-    <div className="flex min-h-screen flex-col">
+    <div id="top" className="flex min-h-screen flex-col">
       <Navbar />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-6">
         {/* Hero */}
-        <section className="py-16 sm:py-20">
+        <section className="py-14 sm:py-20">
           <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
             {portfolio.person.name}
           </h1>
@@ -21,39 +23,57 @@ export default function HomePage() {
             {portfolio.person.role}
           </p>
 
-          <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-[var(--ink-muted)]">
+          <p className="mt-4 max-w-[65ch] text-[15px] leading-relaxed text-[var(--ink-muted)]">
             {portfolio.person.summary}
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-            <span className="inline-flex items-center gap-1.5 text-[var(--ink-faint)]">
-              <MapPin className="h-3.5 w-3.5" />
-              {portfolio.person.location}
-            </span>
+          <div className="mt-6 flex flex-wrap items-center gap-3 no-print">
+            <Link
+              href="/projects"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[var(--ink)] px-4 py-2 text-sm font-medium text-[var(--bg)] transition-opacity hover:opacity-90 sm:min-h-0"
+            >
+              Explore Projects &amp; Demos
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
             <a
               href={`mailto:${portfolio.contact.email}`}
-              className="font-medium text-[var(--accent)] hover:underline"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink-faint)] sm:min-h-0"
             >
-              {portfolio.contact.email}
+              <Mail className="h-4 w-4 text-[var(--ink-muted)]" aria-hidden="true" />
+              Email me
             </a>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+            <span className="inline-flex min-h-[36px] items-center gap-1.5 text-[var(--ink-faint)] sm:min-h-0">
+              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+              {portfolio.person.location}
+            </span>
+            <span className="inline-flex min-h-[36px] items-center font-mono-clean text-xs text-[var(--ink-faint)] tabular-nums sm:min-h-0">
+              {portfolio.person.graduation}
+            </span>
             <a
               href={portfolio.contact.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 font-medium text-[var(--ink)] hover:text-[var(--accent)]"
+              className="inline-flex min-h-[44px] items-center gap-0.5 font-medium text-[var(--ink)] transition-colors hover:text-[var(--accent)] sm:min-h-0"
             >
               GitHub
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
-            <a
-              href={portfolio.contact.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 font-medium text-[var(--ink)] hover:text-[var(--accent)]"
-            >
-              LinkedIn
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
+            {hasLinkedIn && (
+              <a
+                href={portfolio.contact.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-0.5 font-medium text-[var(--ink)] transition-colors hover:text-[var(--accent)] sm:min-h-0"
+              >
+                LinkedIn
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            )}
           </div>
         </section>
 
@@ -62,24 +82,24 @@ export default function HomePage() {
         {/* Featured Projects Preview -> Dedicated /projects page */}
         <section
           id="projects"
-          className="scroll-mt-16 border-t border-[var(--border)] py-14"
+          className="no-print scroll-mt-16 border-t border-[var(--border)] py-14"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <div>
               <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
                 Projects
               </h2>
-              <p className="mt-1 text-sm text-[var(--ink-muted)]">
+              <p className="mt-1 max-w-[65ch] text-sm text-[var(--ink-muted)]">
                 Interactive demos and technical breakdowns live on the dedicated
                 projects page.
               </p>
             </div>
             <Link
               href="/projects"
-              className="inline-flex items-center gap-1.5 rounded-md bg-[var(--ink)] px-3.5 py-2 text-xs font-medium text-[var(--bg)] transition-opacity hover:opacity-90"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[var(--ink)] px-3.5 py-2 text-xs font-medium text-[var(--bg)] transition-opacity hover:opacity-90 sm:min-h-0"
             >
               Open Projects &amp; Demos
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
@@ -95,7 +115,9 @@ export default function HomePage() {
                     <span className="font-medium uppercase tracking-wider">
                       {project.category}
                     </span>
-                    <span className="font-mono-clean">{project.year}</span>
+                    <span className="font-mono-clean tabular-nums">
+                      {project.year}
+                    </span>
                   </div>
                   <h3 className="mt-1.5 text-base font-semibold text-[var(--ink)] group-hover:text-[var(--accent)]">
                     {project.title}
@@ -105,13 +127,16 @@ export default function HomePage() {
                   </p>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3 text-xs">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--border)] pt-3 text-xs">
                   <span className="font-mono-clean text-[var(--ink-faint)]">
                     {project.stack.slice(0, 4).join(" · ")}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-medium text-[var(--accent)]">
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[var(--accent)]">
                     Interactive demo
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
                   </span>
                 </div>
               </Link>
@@ -124,11 +149,14 @@ export default function HomePage() {
       </main>
 
       <footer className="border-t border-[var(--border)]">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-6 text-xs text-[var(--ink-faint)]">
-          <p>
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-5 text-xs text-[var(--ink-faint)]">
+          <p className="tabular-nums">
             © {new Date().getFullYear()} {portfolio.person.name}
           </p>
-          <a href="#" className="transition-colors hover:text-[var(--ink)]">
+          <a
+            href="#top"
+            className="inline-flex min-h-[44px] items-center transition-colors hover:text-[var(--ink)] sm:min-h-0"
+          >
             Back to top ↑
           </a>
         </div>

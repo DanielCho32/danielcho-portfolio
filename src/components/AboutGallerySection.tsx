@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { portfolio, type AlbumPhoto, type PhotoAlbum } from "@/data/portfolio";
 
@@ -14,6 +14,15 @@ function PhotoFrame({
   aspect?: string;
 }) {
   const [missing, setMissing] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    setMissing(false);
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) {
+      setMissing(true);
+    }
+  }, [src]);
 
   return (
     <div
@@ -22,16 +31,21 @@ function PhotoFrame({
       {!missing ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          ref={imgRef}
           src={src}
           alt={alt}
+          loading="lazy"
           onError={() => setMissing(true)}
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center text-[var(--ink-faint)]">
-          <Camera className="h-5 w-5 opacity-55" />
-          <span className="font-mono-clean break-all text-[11px]">
-            public{src}
+        <div className="flex h-full w-full flex-col items-center justify-center gap-2 border-b border-[var(--border)] p-4 text-center text-[var(--ink-faint)]">
+          <Camera className="h-5 w-5 opacity-70" aria-hidden="true" />
+          <span className="text-xs font-medium text-[var(--ink-muted)]">
+            {alt}
+          </span>
+          <span className="text-[11px] text-[var(--ink-faint)]">
+            Photos coming soon
           </span>
         </div>
       )}
@@ -46,15 +60,35 @@ export function AboutGallerySection() {
     index: number;
   } | null>(null);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+
   const activeAlbum =
     portfolio.about.albums.find((a) => a.id === openAlbumId) ?? null;
+
+  const openLightbox = (album: PhotoAlbum, index: number) => {
+    triggerRef.current = document.activeElement as HTMLElement | null;
+    setLightbox({ album, index });
+  };
+
+  const closeLightbox = () => {
+    setLightbox(null);
+    requestAnimationFrame(() => {
+      triggerRef.current?.focus();
+    });
+  };
 
   useEffect(() => {
     if (!lightbox) return;
 
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setLightbox(null);
+        closeLightbox();
       } else if (e.key === "ArrowRight") {
         setLightbox((prev) =>
           prev
@@ -75,11 +109,28 @@ export function AboutGallerySection() {
               }
             : null
         );
+      } else if (e.key === "Tab" && dialogRef.current) {
+        const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
     window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKey);
+    };
   }, [lightbox]);
 
   const toggleAlbum = (id: string) => {
@@ -93,13 +144,13 @@ export function AboutGallerySection() {
   return (
     <section
       id="about"
-      className="scroll-mt-16 border-t border-[var(--border)] py-14"
+      className="no-print scroll-mt-16 border-t border-[var(--border)] py-14"
     >
       <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
         {portfolio.about.heading}
       </h2>
 
-      <div className="mt-4 max-w-2xl space-y-3.5 text-[15px] leading-relaxed text-[var(--ink-muted)]">
+      <div className="mt-4 max-w-[65ch] space-y-3.5 text-[15px] leading-relaxed text-[var(--ink-muted)]">
         {portfolio.about.paragraphs.map((p, idx) => (
           <p key={idx}>{p}</p>
         ))}
@@ -138,7 +189,7 @@ export function AboutGallerySection() {
                     <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--ink-faint)]">
                       {album.category}
                     </span>
-                    <span className="font-mono-clean text-[11px] text-[var(--ink-faint)]">
+                    <span className="font-mono-clean text-[11px] text-[var(--ink-faint)] tabular-nums">
                       {album.photos.length} photos
                     </span>
                   </div>
@@ -148,6 +199,7 @@ export function AboutGallerySection() {
                       {album.title}
                     </span>
                     <ChevronDown
+                      aria-hidden="true"
                       className={`h-4 w-4 shrink-0 text-[var(--ink-faint)] transition-transform duration-200 ${
                         isOpen ? "rotate-180 text-[var(--accent)]" : ""
                       }`}
@@ -179,10 +231,10 @@ export function AboutGallerySection() {
               <button
                 type="button"
                 onClick={() => setOpenAlbumId(null)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] sm:min-h-0 sm:px-2.5 sm:py-1"
               >
                 Close
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
 
@@ -190,20 +242,25 @@ export function AboutGallerySection() {
               {activeAlbum.photos.map((photo, idx) => (
                 <figure
                   key={photo.src}
-                  onClick={() => setLightbox({ album: activeAlbum, index: idx })}
-                  className="group cursor-pointer overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)] transition-colors hover:border-[var(--ink-faint)]"
+                  className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)] transition-colors hover:border-[var(--ink-faint)]"
                 >
-                  <PhotoFrame src={photo.src} alt={photo.label} />
-                  <figcaption className="px-3 py-2.5">
-                    <p className="text-sm font-medium text-[var(--ink)]">
-                      {photo.label}
-                    </p>
-                    {photo.note && (
-                      <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                        {photo.note}
+                  <button
+                    type="button"
+                    onClick={() => openLightbox(activeAlbum, idx)}
+                    className="group block w-full cursor-pointer text-left"
+                  >
+                    <PhotoFrame src={photo.src} alt={photo.label} />
+                    <figcaption className="px-3 py-2.5">
+                      <p className="text-sm font-medium text-[var(--ink)]">
+                        {photo.label}
                       </p>
-                    )}
-                  </figcaption>
+                      {photo.note && (
+                        <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                          {photo.note}
+                        </p>
+                      )}
+                    </figcaption>
+                  </button>
                 </figure>
               ))}
             </div>
@@ -217,32 +274,35 @@ export function AboutGallerySection() {
           role="dialog"
           aria-modal="true"
           aria-label={currentPhoto.label}
-          onClick={() => setLightbox(null)}
+          onClick={closeLightbox}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
         >
           <div
+            ref={dialogRef}
             onClick={(e) => e.stopPropagation()}
             className="relative w-full max-w-2xl overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-xl"
           >
-            <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
-              <div className="text-xs text-[var(--ink-muted)]">
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2.5">
+              <div className="text-xs text-[var(--ink-muted)] tabular-nums">
                 <span className="font-medium text-[var(--ink)]">
                   {lightbox.album.title}
                 </span>{" "}
                 · {lightbox.index + 1} / {lightbox.album.photos.length}
               </div>
               <button
+                ref={closeButtonRef}
                 type="button"
-                onClick={() => setLightbox(null)}
+                onClick={closeLightbox}
                 aria-label="Close photo viewer"
-                className="cursor-pointer rounded p-1 text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink)] sm:h-9 sm:w-9"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
             <div className="relative">
               <PhotoFrame
+                key={currentPhoto.src}
                 src={currentPhoto.src}
                 alt={currentPhoto.label}
                 aspect="aspect-[4/3]"
@@ -265,9 +325,9 @@ export function AboutGallerySection() {
                           : null
                       )
                     }
-                    className="absolute top-1/2 left-3 -translate-y-1/2 cursor-pointer rounded-full bg-black/55 p-2 text-white transition-colors hover:bg-black/75"
+                    className="absolute top-1/2 left-3 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
                   >
-                    <ChevronLeft className="h-4 w-4" />
+                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
@@ -283,9 +343,9 @@ export function AboutGallerySection() {
                           : null
                       )
                     }
-                    className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer rounded-full bg-black/55 p-2 text-white transition-colors hover:bg-black/75"
+                    className="absolute top-1/2 right-3 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
                   >
-                    <ChevronRight className="h-4 w-4" />
+                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
                   </button>
                 </>
               )}

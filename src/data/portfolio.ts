@@ -74,9 +74,11 @@ export const portfolio = {
 
   person: {
     name: "Daniel Cho",
-    role: "Mathematics · University of Waterloo",
+    role: "Honours Mathematics · University of Waterloo",
+    graduation: "Expected May 2028",
     location: "Toronto, ON",
-    resumeUrl: "/resume.pdf",
+    // Set to "/resume.pdf" once you drop your PDF file at public/resume.pdf
+    resumeUrl: "",
     summary:
       "Previously interned at Goeasy, Purolator, and Scotiabank, working across data analytics, risk modelling, and GIS engineering.",
   },
@@ -84,7 +86,8 @@ export const portfolio = {
   contact: {
     email: "cho.daniel32@gmail.com",
     github: "https://github.com/DanielCho32",
-    linkedin: "https://linkedin.com/in/yourusername",
+    // Paste your real LinkedIn profile URL here (e.g. "https://linkedin.com/in/your-handle")
+    linkedin: "",
     closingNote:
       "Always open to connecting, feel free to send me a message!",
   },
@@ -298,13 +301,13 @@ export const portfolio = {
         photos: [
           {
             src: "/photos/baking/bake-1.jpg",
-            label: "First bake",
-            note: "Replace with your caption & photo",
+            label: "Country sourdough",
+            note: "Weekend bake from scratch",
           },
           {
             src: "/photos/baking/bake-2.jpg",
-            label: "Weekend bake",
-            note: "Replace with your caption & photo",
+            label: "Pastry batch",
+            note: "Testing out a new recipe",
           },
         ],
       },

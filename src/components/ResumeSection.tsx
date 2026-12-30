@@ -1,9 +1,35 @@
 "use client";
 
+import { Fragment } from "react";
 import { Download, Printer } from "lucide-react";
 import { portfolio } from "@/data/portfolio";
 
+const METRIC_PATTERN =
+  /(~?\$[\d.,–-]+[MK]?|~?\d+(?:\.\d+)?×|~?\d+(?:,\d{3})+\+?|\b\d+(?:\.\d+)?%|\b\d+M\+)/g;
+
+function HighlightedText({ text }: { text: string }) {
+  const parts = text.split(METRIC_PATTERN);
+  return (
+    <>
+      {parts.map((part, idx) =>
+        idx % 2 === 1 ? (
+          <span
+            key={idx}
+            className="font-medium text-[var(--ink)] tabular-nums"
+          >
+            {part}
+          </span>
+        ) : (
+          <Fragment key={idx}>{part}</Fragment>
+        )
+      )}
+    </>
+  );
+}
+
 export function ResumeSection() {
+  const hasResume = Boolean(portfolio.person.resumeUrl);
+
   return (
     <section
       id="experience"
@@ -14,22 +40,24 @@ export function ResumeSection() {
           Experience
         </h2>
 
-        <div className="flex items-center gap-3 text-xs font-medium no-print">
-          <a
-            href={portfolio.person.resumeUrl}
-            download
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[var(--ink)] transition-colors hover:border-[var(--ink-faint)]"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Download PDF
-          </a>
+        <div className="flex items-center gap-2.5 text-xs font-medium no-print">
+          {hasResume && (
+            <a
+              href={portfolio.person.resumeUrl}
+              download
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-[var(--ink)] transition-colors hover:border-[var(--ink-faint)] sm:min-h-0 sm:px-3 sm:py-1.5"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Download PDF
+            </a>
+          )}
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[var(--ink-muted)] transition-colors hover:border-[var(--ink-faint)] hover:text-[var(--ink)]"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-[var(--ink-muted)] transition-colors hover:border-[var(--ink-faint)] hover:text-[var(--ink)] sm:min-h-0 sm:px-3 sm:py-1.5"
           >
-            <Printer className="h-3.5 w-3.5" />
-            Print
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            Print resume
           </button>
         </div>
       </div>
@@ -38,13 +66,18 @@ export function ResumeSection() {
       <div className="mt-7 space-y-8">
         {portfolio.experience.map((item) => (
           <div key={`${item.company}-${item.period}`}>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 className="text-base text-[var(--ink)]">
+            <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-4">
+              <h3 className="text-base leading-snug text-[var(--ink)]">
                 <span className="font-semibold">{item.company}</span>
                 <span className="text-[var(--ink-muted)]"> - </span>
                 <em className="font-normal text-[var(--ink)]">{item.role}</em>
-                <span className="mx-2 text-[var(--ink-faint)]">|</span>
-                <span className="font-mono-clean text-xs text-[var(--ink-muted)]">
+                <span
+                  aria-hidden="true"
+                  className="mx-2 hidden text-[var(--ink-faint)] sm:inline"
+                >
+                  |
+                </span>
+                <span className="mt-0.5 block font-mono-clean text-xs whitespace-nowrap text-[var(--ink-muted)] tabular-nums sm:mt-0 sm:inline">
                   {item.period}
                 </span>
               </h3>
@@ -53,9 +86,11 @@ export function ResumeSection() {
               </span>
             </div>
 
-            <div className="mt-2.5 max-w-3xl space-y-2.5 text-sm leading-relaxed text-[var(--ink-muted)]">
+            <div className="mt-3 max-w-[58ch] space-y-3 text-sm leading-relaxed text-[var(--ink-muted)]">
               {item.story.map((paragraph, i) => (
-                <p key={i}>{paragraph}</p>
+                <p key={i}>
+                  <HighlightedText text={paragraph} />
+                </p>
               ))}
             </div>
           </div>
@@ -71,13 +106,20 @@ export function ResumeSection() {
         <div className="mt-6 space-y-4">
           {portfolio.education.map((edu) => (
             <div key={edu.school}>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h3 className="text-base text-[var(--ink)]">
+              <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-4">
+                <h3 className="text-base leading-snug text-[var(--ink)]">
                   <span className="font-semibold">{edu.school}</span>
                   <span className="text-[var(--ink-muted)]"> - </span>
-                  <em className="font-normal text-[var(--ink)]">{edu.degree}</em>
-                  <span className="mx-2 text-[var(--ink-faint)]">|</span>
-                  <span className="font-mono-clean text-xs text-[var(--ink-muted)]">
+                  <em className="font-normal text-[var(--ink)]">
+                    {edu.degree}
+                  </em>
+                  <span
+                    aria-hidden="true"
+                    className="mx-2 hidden text-[var(--ink-faint)] sm:inline"
+                  >
+                    |
+                  </span>
+                  <span className="mt-0.5 block font-mono-clean text-xs whitespace-nowrap text-[var(--ink-muted)] tabular-nums sm:mt-0 sm:inline">
                     {edu.period}
                   </span>
                 </h3>
@@ -86,7 +128,7 @@ export function ResumeSection() {
                 </span>
               </div>
               {edu.coursework && edu.coursework.length > 0 && (
-                <p className="mt-2 text-sm text-[var(--ink-muted)]">
+                <p className="mt-2.5 max-w-[65ch] text-sm text-[var(--ink-muted)]">
                   <span className="font-medium text-[var(--ink)]">
                     Relevant Coursework:
                   </span>{" "}
@@ -111,7 +153,7 @@ export function ResumeSection() {
               className="grid gap-1 sm:grid-cols-[155px_1fr] sm:gap-6"
             >
               <dt className="font-medium text-[var(--ink)]">{group.label}</dt>
-              <dd className="leading-relaxed text-[var(--ink-muted)]">
+              <dd className="max-w-[65ch] leading-relaxed text-[var(--ink-muted)]">
                 {group.items.join(", ")}
               </dd>
             </div>
