@@ -7,8 +7,8 @@ import { portfolio } from "@/data/portfolio";
 import { ThemeToggle } from "./ThemeToggle";
 
 const navItems = [
-  { label: "Experience", href: "/#experience", sectionId: "experience" },
   { label: "Projects", href: "/projects", sectionId: null },
+  { label: "Experience", href: "/#experience", sectionId: "experience" },
   { label: "About", href: "/#about", sectionId: "about" },
   { label: "Contact", href: "/#contact", sectionId: "contact" },
 ];

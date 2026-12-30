@@ -73,8 +73,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        <ResumeSection />
-
         {/* Featured Projects Preview -> Dedicated /projects page */}
         <section
           id="projects"
@@ -125,7 +123,7 @@ export default function HomePage() {
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--border)] pt-3 text-xs">
                   <span className="font-mono-clean text-[var(--ink-faint)]">
-                    {project.stack.slice(0, 4).join(" · ")}
+                    {project.stack.slice(0, 3).join(" · ")}
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[var(--accent)]">
                     Interactive demo
@@ -139,6 +137,8 @@ export default function HomePage() {
             ))}
           </div>
         </section>
+
+        <ResumeSection />
 
         <AboutGallerySection />
         <ContactSection />
