@@ -84,12 +84,11 @@ export const portfolio = {
   },
 
   contact: {
-    email: "cho.daniel32@gmail.com",
     github: "https://github.com/DanielCho32",
     // Paste your real LinkedIn profile URL here (e.g. "https://linkedin.com/in/your-handle")
-    linkedin: "",
+    linkedin: "https://www.linkedin.com",
     closingNote:
-      "Always open to connecting, feel free to send me a message!",
+      "Always open to connecting, feel free to send me a message on LinkedIn!",
   },
 
   experience: [

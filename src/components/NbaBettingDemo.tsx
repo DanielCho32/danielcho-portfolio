@@ -938,12 +938,27 @@ export function NbaBettingDemo() {
     [team]
   );
 
-  // Only show custom "+/-" delta badges and Fair-only column when the user actively edited the lineup
-  const showCustomDeltas = useMemo(() => {
-    if (!team || !userEditedLineup) return false;
+  // Live ESPN injury baseline (or snapshot baseline before ESPN resolves)
+  const liveBaselineOutIds = useMemo(
+    () => (liveInjuries ? rotationInjuries.outPlayerIds : team?.inactive_ids ?? []),
+    [liveInjuries, rotationInjuries.outPlayerIds, team]
+  );
+
+  const differsFromLive = useMemo(() => {
+    if (outIds.length !== liveBaselineOutIds.length) return true;
+    const liveSet = new Set(liveBaselineOutIds);
+    return outIds.some((id) => !liveSet.has(id));
+  }, [outIds, liveBaselineOutIds]);
+
+  // Show Fair-only column when lineup differs from DraftKings' snapshot injury state;
+  // show green injury-boost deltas whenever ANY player is OUT (relative to an all-healthy lineup)
+  const isCustomVsSnapshot = useMemo(() => {
+    if (!team) return false;
     if (outIds.length !== baseInactiveSet.size) return true;
     return outIds.some((id) => !baseInactiveSet.has(id));
-  }, [team, userEditedLineup, outIds, baseInactiveSet]);
+  }, [team, outIds, baseInactiveSet]);
+
+  const showInjuryDeltas = outIds.length > 0;
 
   const atFivePlayerFloor = team
     ? team.roster.length - outIds.length <= 5
@@ -951,147 +966,160 @@ export function NbaBettingDemo() {
 
   const projections = useMemo(() => {
     if (!team) return [];
-    const outSet = new Set(outIds);
-    const active = team.roster.filter((p) => !outSet.has(p.id));
 
-    // Only redistribute the DELTA relative to the snapshot's baseline inactive_ids
-    // (players already in baseInactiveSet are ALREADY excluded from the 240.0 baseline sum!)
-    const newlyOut = team.roster.filter(
-      (p) => outSet.has(p.id) && !baseInactiveSet.has(p.id)
-    );
-    const newlyIn = team.roster.filter(
-      (p) => !outSet.has(p.id) && baseInactiveSet.has(p.id)
-    );
+    // Helper: simulate exact 240.0-minute projections for any out-player ID list
+    const simulateForOut = (targetOutIds: number[]) => {
+      const outSet = new Set(targetOutIds);
+      const active = team.roster.filter((p) => !outSet.has(p.id));
 
-    const netMissingUsage =
-      newlyOut.reduce((acc, p) => acc + p.usage, 0) -
-      newlyIn.reduce((acc, p) => acc + p.usage, 0);
-
-    const mins = new Map<number, number>();
-    for (const p of team.roster) {
-      mins.set(p.id, outSet.has(p.id) ? 0 : p.base_min);
-    }
-
-    const CAP = 42.0;
-
-    // 1a. Add minutes freed by newly ruled-out players via their Stage B replacement_weights
-    for (const outP of newlyOut) {
-      const freed = outP.base_min;
-      if (freed <= 0 || active.length === 0) continue;
-
-      const rawWeights = active.map(
-        (p) => outP.replacement_weights?.[String(p.id)] ?? 0
+      // Only redistribute the DELTA relative to the snapshot's baseline inactive_ids
+      // (players already in baseInactiveSet are ALREADY excluded from the 240.0 baseline sum!)
+      const newlyOut = team.roster.filter(
+        (p) => outSet.has(p.id) && !baseInactiveSet.has(p.id)
       );
-      const stintSum = rawWeights.reduce((a, b) => a + b, 0);
-      const weights =
-        stintSum > 1e-6
-          ? rawWeights
-          : active.map((p) => (p.starter ? 1.0 : 1.35));
-      const wSum = weights.reduce((a, b) => a + b, 0);
+      const newlyIn = team.roster.filter(
+        (p) => !outSet.has(p.id) && baseInactiveSet.has(p.id)
+      );
 
-      for (let i = 0; i < active.length; i++) {
-        const p = active[i];
-        mins.set(p.id, (mins.get(p.id) ?? 0) + (freed * weights[i]) / wSum);
+      const netMissingUsage =
+        newlyOut.reduce((acc, p) => acc + p.usage, 0) -
+        newlyIn.reduce((acc, p) => acc + p.usage, 0);
+
+      const mins = new Map<number, number>();
+      for (const p of team.roster) {
+        mins.set(p.id, outSet.has(p.id) ? 0 : p.base_min);
       }
-    }
 
-    // 1b. Subtract minutes absorbed by previously-injured players toggled back IN
-    for (const inP of newlyIn) {
-      const taken = inP.base_min;
-      const others = active.filter((p) => p.id !== inP.id);
-      if (taken <= 0 || others.length === 0) continue;
+      const CAP = 42.0;
 
-      const rawWeights = others.map(
-        (p) => inP.replacement_weights?.[String(p.id)] ?? 0
-      );
-      const stintSum = rawWeights.reduce((a, b) => a + b, 0);
-      const weights =
-        stintSum > 1e-6
-          ? rawWeights
-          : others.map((p) => Math.max(1, mins.get(p.id) ?? p.base_min));
-      const wSum = weights.reduce((a, b) => a + b, 0);
+      for (const outP of newlyOut) {
+        const freed = outP.base_min;
+        if (freed <= 0 || active.length === 0) continue;
 
-      for (let i = 0; i < others.length; i++) {
-        const p = others[i];
-        mins.set(
-          p.id,
-          Math.max(0, (mins.get(p.id) ?? 0) - (taken * weights[i]) / wSum)
+        const rawWeights = active.map(
+          (p) => outP.replacement_weights?.[String(p.id)] ?? 0
         );
+        const stintSum = rawWeights.reduce((a, b) => a + b, 0);
+        const weights =
+          stintSum > 1e-6
+            ? rawWeights
+            : active.map((p) => (p.starter ? 1.0 : 1.35));
+        const wSum = weights.reduce((a, b) => a + b, 0);
+
+        for (let i = 0; i < active.length; i++) {
+          const p = active[i];
+          mins.set(p.id, (mins.get(p.id) ?? 0) + (freed * weights[i]) / wSum);
+        }
       }
-    }
 
-    // 2. Water-filling pass to enforce [0, 42.0] bounds while conserving exact 240.0 team minutes
-    for (let iter = 0; iter < 6; iter++) {
-      for (const p of active) {
-        const curr = mins.get(p.id) ?? 0;
-        if (curr > CAP) mins.set(p.id, CAP);
-        if (curr < 0) mins.set(p.id, 0);
-      }
-      const totalNow = active.reduce((acc, p) => acc + (mins.get(p.id) ?? 0), 0);
-      const remaining = 240.0 - totalNow;
-      if (Math.abs(remaining) <= 0.05) break;
+      for (const inP of newlyIn) {
+        const taken = inP.base_min;
+        const others = active.filter((p) => p.id !== inP.id);
+        if (taken <= 0 || others.length === 0) continue;
 
-      const eligible =
-        remaining > 0
-          ? active.filter((p) => (mins.get(p.id) ?? 0) < CAP - 0.01)
-          : active.filter((p) => (mins.get(p.id) ?? 0) > 1.0);
-      if (eligible.length === 0) break;
-
-      const weightSum = eligible.reduce(
-        (acc, p) => acc + (p.starter ? 1.0 : 1.35),
-        0
-      );
-      for (const p of eligible) {
-        const curr = mins.get(p.id) ?? 0;
-        const w = p.starter ? 1.0 : 1.35;
-        mins.set(
-          p.id,
-          Math.max(0, Math.min(CAP, curr + (remaining * w) / weightSum))
+        const rawWeights = others.map(
+          (p) => inP.replacement_weights?.[String(p.id)] ?? 0
         );
-      }
-    }
+        const stintSum = rawWeights.reduce((a, b) => a + b, 0);
+        const weights =
+          stintSum > 1e-6
+            ? rawWeights
+            : others.map((p) => Math.max(1, mins.get(p.id) ?? p.base_min));
+        const wSum = weights.reduce((a, b) => a + b, 0);
 
-    const activeUsageSum = active.reduce((acc, p) => acc + p.usage, 0);
+        for (let i = 0; i < others.length; i++) {
+          const p = others[i];
+          mins.set(
+            p.id,
+            Math.max(0, (mins.get(p.id) ?? 0) - (taken * weights[i]) / wSum)
+          );
+        }
+      }
+
+      for (let iter = 0; iter < 6; iter++) {
+        for (const p of active) {
+          const curr = mins.get(p.id) ?? 0;
+          if (curr > CAP) mins.set(p.id, CAP);
+          if (curr < 0) mins.set(p.id, 0);
+        }
+        const totalNow = active.reduce((acc, p) => acc + (mins.get(p.id) ?? 0), 0);
+        const remaining = 240.0 - totalNow;
+        if (Math.abs(remaining) <= 0.05) break;
+
+        const eligible =
+          remaining > 0
+            ? active.filter((p) => (mins.get(p.id) ?? 0) < CAP - 0.01)
+            : active.filter((p) => (mins.get(p.id) ?? 0) > 1.0);
+        if (eligible.length === 0) break;
+
+        const weightSum = eligible.reduce(
+          (acc, p) => acc + (p.starter ? 1.0 : 1.35),
+          0
+        );
+        for (const p of eligible) {
+          const curr = mins.get(p.id) ?? 0;
+          const w = p.starter ? 1.0 : 1.35;
+          mins.set(
+            p.id,
+            Math.max(0, Math.min(CAP, curr + (remaining * w) / weightSum))
+          );
+        }
+      }
+
+      const activeUsageSum = active.reduce((acc, p) => acc + p.usage, 0);
+      const outMap = new Map<
+        number,
+        { isOut: boolean; projMin: number; projPts: number; projAst: number; fairPtsLine: number }
+      >();
+
+      for (const p of team.roster) {
+        const isOut = outSet.has(p.id);
+        const projMin = mins.get(p.id) ?? 0;
+        const basePred: ModelProjection =
+          p.models[modelId] ?? p.models["v2.1_ensemble"] ?? { pts: 0, ast: 0 };
+        const minRatio = p.base_min > 0 ? projMin / p.base_min : 0;
+        const rawUsageBoost =
+          isOut || activeUsageSum <= 0
+            ? 1
+            : 1 + netMissingUsage * (p.usage / activeUsageSum) * 0.5;
+        const usageBoost = Math.max(0.75, Math.min(1.25, rawUsageBoost));
+
+        const healthyPts = basePred.pts * matchupContext.mult;
+        const healthyAst = basePred.ast * matchupContext.mult;
+        const projPts = isOut ? 0 : healthyPts * minRatio * usageBoost;
+        const projAst = isOut
+          ? 0
+          : healthyAst * minRatio * (1 + (usageBoost - 1) * 0.6);
+
+        const fairPtsLine = isOut
+          ? 0
+          : basePred.fair_line_pts != null && basePred.pts > 0
+            ? Math.round(basePred.fair_line_pts * (projPts / basePred.pts) * 2) / 2
+            : Math.round(projPts * 2) / 2;
+
+        outMap.set(p.id, { isOut, projMin, projPts, projAst, fairPtsLine });
+      }
+
+      return outMap;
+    };
+
+    const healthyMap = simulateForOut([]);
+    const currentMap = simulateForOut(outIds);
 
     return team.roster.map((p) => {
-      const isOut = outSet.has(p.id);
-      const projMin = mins.get(p.id) ?? 0;
-      const basePred: ModelProjection =
-        p.models[modelId] ?? p.models["v2.1_ensemble"] ?? { pts: 0, ast: 0 };
-      const minRatio = p.base_min > 0 ? projMin / p.base_min : 0;
-      const rawUsageBoost =
-        isOut || activeUsageSum <= 0
-          ? 1
-          : 1 + netMissingUsage * (p.usage / activeUsageSum) * 0.5;
-      const usageBoost = Math.max(0.75, Math.min(1.25, rawUsageBoost));
-
-      const healthyPts = basePred.pts * matchupContext.mult;
-      const healthyAst = basePred.ast * matchupContext.mult;
-      const projPts = isOut ? 0 : healthyPts * minRatio * usageBoost;
-      const projAst = isOut
-        ? 0
-        : healthyAst * minRatio * (1 + (usageBoost - 1) * 0.6);
-
-      const deltaPts = isOut ? 0 : projPts - healthyPts;
-      const deltaAst = isOut ? 0 : projAst - healthyAst;
-
-      // True Negative Binomial 50/50 median (fair_line_pts), scaled proportionally by projPts / basePred.pts
-      const fairPtsLine = isOut
-        ? 0
-        : basePred.fair_line_pts != null && basePred.pts > 0
-          ? Math.round(basePred.fair_line_pts * (projPts / basePred.pts) * 2) / 2
-          : Math.round(projPts * 2) / 2;
+      const curr = currentMap.get(p.id)!;
+      const base = healthyMap.get(p.id)!;
 
       return {
         ...p,
-        isOut,
-        projMin,
-        deltaMin: isOut ? 0 : projMin - p.base_min,
-        projPts,
-        deltaPts,
-        projAst,
-        deltaAst,
-        fairPtsLine,
+        isOut: curr.isOut,
+        projMin: curr.projMin,
+        deltaMin: curr.isOut ? 0 : curr.projMin - base.projMin,
+        projPts: curr.projPts,
+        deltaPts: curr.isOut ? 0 : curr.projPts - base.projPts,
+        projAst: curr.projAst,
+        deltaAst: curr.isOut ? 0 : curr.projAst - base.projAst,
+        fairPtsLine: curr.fairPtsLine,
       };
     });
   }, [team, outIds, baseInactiveSet, modelId, matchupContext.mult]);
@@ -1613,30 +1641,36 @@ export function NbaBettingDemo() {
                         return (
                           <tr
                             key={`${bet.game_date}-${bet.player}-${bet.stat}-${idx}`}
-                            tabIndex={0}
-                            role="button"
                             onClick={inspectBet}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                inspectBet();
-                              }
-                            }}
                             title={`Inspect ${bet.matchup ?? bet.team} in Lineup Sandbox`}
-                            className="cursor-pointer transition-colors hover:bg-[var(--bg-subtle)]"
+                            className="group cursor-pointer transition-colors hover:bg-[var(--bg-subtle)]"
                           >
                             <td className="px-2.5 py-2 font-sans whitespace-nowrap">
-                              <span className="font-medium text-[var(--ink)]">
-                                {initialLastName(bet.player)}
-                              </span>{" "}
-                              <span className="font-mono-clean text-[11px] text-[var(--ink-muted)]">
-                                ({bet.team})
-                              </span>
-                              <span className="ml-2 font-mono-clean text-[11px] text-[var(--ink-faint)]">
-                                {bet.matchup
-                                  ? `${bet.matchup} · ${formatShortDate(bet.game_date)}`
-                                  : formatShortDate(bet.game_date)}
-                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  inspectBet();
+                                }}
+                                aria-label={`Inspect ${bet.player} (${bet.matchup ?? bet.team}) in Lineup Sandbox`}
+                                className="inline-flex cursor-pointer items-center text-left"
+                              >
+                                <span className="font-medium text-[var(--ink)] transition-colors group-hover:text-[var(--accent)]">
+                                  {initialLastName(bet.player)}
+                                </span>
+                                <span className="ml-1 font-mono-clean text-[11px] text-[var(--ink-muted)]">
+                                  ({bet.team})
+                                </span>
+                                <span className="ml-2 font-mono-clean text-[11px] text-[var(--ink-faint)]">
+                                  {bet.matchup
+                                    ? `${bet.matchup} · ${formatShortDate(bet.game_date)}`
+                                    : formatShortDate(bet.game_date)}
+                                </span>
+                                <ArrowRight
+                                  aria-hidden="true"
+                                  className="ml-1.5 h-3 w-3 shrink-0 text-[var(--ink-faint)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]"
+                                />
+                              </button>
                             </td>
                             <td className="px-2 py-2 whitespace-nowrap text-[var(--ink)]">
                               {bet.side === "OVER" ? "O" : "U"} {bet.line}{" "}
@@ -1860,18 +1894,32 @@ export function NbaBettingDemo() {
                     Min 5 active players
                   </span>
                 )}
-                {outIds.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUserEditedLineup(true);
-                      setOutIds([]);
-                    }}
-                    className="ml-auto min-h-[36px] cursor-pointer text-xs font-medium text-[var(--accent)] hover:underline sm:min-h-0"
-                  >
-                    Reset all healthy
-                  </button>
-                )}
+                <div className="ml-auto flex flex-wrap items-center gap-3">
+                  {differsFromLive && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserEditedLineup(false);
+                        setOutIds(liveBaselineOutIds);
+                      }}
+                      className="min-h-[36px] cursor-pointer text-xs font-medium text-[var(--blue)] hover:underline sm:min-h-0"
+                    >
+                      Reset to live lineup
+                    </button>
+                  )}
+                  {outIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserEditedLineup(true);
+                        setOutIds([]);
+                      }}
+                      className="min-h-[36px] cursor-pointer text-xs font-medium text-[var(--accent)] hover:underline sm:min-h-0"
+                    >
+                      Reset all healthy
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="mt-3 overflow-x-auto rounded-md bg-[var(--surface)]">
@@ -1883,7 +1931,7 @@ export function NbaBettingDemo() {
                       <th className="px-2 py-1.5 text-right font-medium">PTS</th>
                       <th className="px-2 py-1.5 text-right font-medium">AST</th>
                       <th className="px-2.5 py-1.5 text-right font-medium">
-                        {showCustomDeltas ? "Fair Line" : "Fair / DK"}
+                        {isCustomVsSnapshot ? "Fair Line" : "Fair / DK"}
                       </th>
                     </tr>
                   </thead>
@@ -1922,7 +1970,7 @@ export function NbaBettingDemo() {
                           </td>
                           <td className="px-2 py-1.5 text-right whitespace-nowrap text-[var(--ink)]">
                             {p.projMin.toFixed(1)}
-                            {showCustomDeltas && !p.isOut && formatDelta(p.deltaMin)}
+                            {showInjuryDeltas && !p.isOut && formatDelta(p.deltaMin)}
                           </td>
                           <td className="px-2 py-1.5 text-right whitespace-nowrap font-medium text-[var(--ink)]">
                             {p.isOut ? (
@@ -1930,7 +1978,7 @@ export function NbaBettingDemo() {
                             ) : (
                               <>
                                 {p.projPts.toFixed(1)}
-                                {showCustomDeltas && formatDelta(p.deltaPts)}
+                                {showInjuryDeltas && formatDelta(p.deltaPts)}
                               </>
                             )}
                           </td>
@@ -1940,14 +1988,14 @@ export function NbaBettingDemo() {
                             ) : (
                               <>
                                 {p.projAst.toFixed(1)}
-                                {showCustomDeltas && formatDelta(p.deltaAst)}
+                                {showInjuryDeltas && formatDelta(p.deltaAst)}
                               </>
                             )}
                           </td>
                           <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
                             {p.isOut ? (
                               <span className="text-[var(--ink-faint)]">VOID</span>
-                            ) : showCustomDeltas ? (
+                            ) : isCustomVsSnapshot ? (
                               <span className="text-[var(--accent)]">
                                 Fair {p.fairPtsLine.toFixed(1)}
                               </span>

@@ -86,7 +86,7 @@ export function ResumeSection() {
               </span>
             </div>
 
-            <div className="mt-3 max-w-[58ch] space-y-3 text-sm leading-relaxed text-[var(--ink-muted)]">
+            <div className="mt-3 max-w-3xl space-y-3 text-[15px] leading-relaxed text-[var(--ink-muted)]">
               {item.story.map((paragraph, i) => (
                 <p key={i}>
                   <HighlightedText text={paragraph} />
@@ -128,7 +128,7 @@ export function ResumeSection() {
                 </span>
               </div>
               {edu.coursework && edu.coursework.length > 0 && (
-                <p className="mt-2.5 max-w-[65ch] text-sm text-[var(--ink-muted)]">
+                <p className="mt-2.5 max-w-3xl text-[15px] text-[var(--ink-muted)]">
                   <span className="font-medium text-[var(--ink)]">
                     Relevant Coursework:
                   </span>{" "}
@@ -153,7 +153,7 @@ export function ResumeSection() {
               className="grid gap-1 sm:grid-cols-[155px_1fr] sm:gap-6"
             >
               <dt className="font-medium text-[var(--ink)]">{group.label}</dt>
-              <dd className="max-w-[65ch] leading-relaxed text-[var(--ink-muted)]">
+              <dd className="max-w-3xl leading-relaxed text-[var(--ink-muted)]">
                 {group.items.join(", ")}
               </dd>
             </div>

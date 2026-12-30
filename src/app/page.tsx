@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Mail, MapPin } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
 import { portfolio } from "@/data/portfolio";
 import { Navbar } from "@/components/Navbar";
 import { ResumeSection } from "@/components/ResumeSection";
@@ -13,7 +13,7 @@ export default function HomePage() {
     <div id="top" className="flex min-h-screen flex-col">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-6">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 sm:px-6">
         {/* Hero */}
         <section className="py-16 sm:py-24">
           <h1 className="font-display text-4xl font-medium tracking-[-0.02em] text-[var(--ink)] sm:text-5xl">
@@ -35,13 +35,21 @@ export default function HomePage() {
               Explore Projects &amp; Demos
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <a
-              href={`mailto:${portfolio.contact.email}`}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink-faint)] sm:min-h-0"
-            >
-              <Mail className="h-4 w-4 text-[var(--ink-muted)]" aria-hidden="true" />
-              Email me
-            </a>
+            {hasLinkedIn && (
+              <a
+                href={portfolio.contact.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink-faint)] sm:min-h-0"
+              >
+                LinkedIn
+                <ArrowUpRight
+                  className="h-3.5 w-3.5 text-[var(--ink-muted)]"
+                  aria-hidden="true"
+                />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            )}
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
@@ -62,18 +70,6 @@ export default function HomePage() {
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
-            {hasLinkedIn && (
-              <a
-                href={portfolio.contact.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-0.5 font-medium text-[var(--ink)] transition-colors hover:text-[var(--accent)] sm:min-h-0"
-              >
-                LinkedIn
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            )}
           </div>
         </section>
 
@@ -149,7 +145,7 @@ export default function HomePage() {
       </main>
 
       <footer className="border-t border-[var(--border)]">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-5 text-xs text-[var(--ink-faint)]">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-5 text-xs text-[var(--ink-faint)] sm:px-6">
           <p className="tabular-nums">
             © {new Date().getFullYear()} {portfolio.person.name}
           </p>
