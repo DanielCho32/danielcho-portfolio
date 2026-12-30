@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ArrowRight, Clock, HelpCircle } from "lucide-react";
+import { ArrowRight, Clock, HelpCircle } from "lucide-react";
 import rawSnapshot from "../../public/data/nba_engine_snapshot.json";
 
 interface DkLine {
@@ -62,14 +62,6 @@ interface PaperModelRow {
   book_brier: number | null;
 }
 
-interface EbPrior {
-  stat_name: string;
-  split_half_r: number;
-  n0_prior_weight: number;
-  ewma_halflife_games: number;
-  category: string;
-}
-
 interface RecentBet {
   game_date: string;
   model_id: string;
@@ -102,7 +94,6 @@ interface EngineSnapshot {
     max_team_sum_err: number;
   };
   stage_c_test: StageCBenchmark[];
-  eb_priors: Record<string, EbPrior>;
   paper_trading: {
     by_model: PaperModelRow[];
     recent_bets?: RecentBet[];
@@ -112,25 +103,49 @@ interface EngineSnapshot {
   teams: TeamSnapshot[];
 }
 
-const MODEL_LABELS: Record<string, string> = {
-  "v2.1_ensemble": "v2.1 Current (Ensemble)",
-  "v2.0_wide_alpha": "v2.0 Previous",
-  "Tier3+2_Ensemble": "v2.1 Current (PyTorch + LightGBM)",
-  "Tier3_PyTorch_Struct": "Neural Net (PyTorch)",
-  tier3_pytorch: "Neural Net (PyTorch)",
-  Tier2_LightGBM: "Boosted Trees (LightGBM)",
-  tier2_lgbm: "Boosted Trees (LightGBM)",
-  Tier1_EB_Ridge: "v1 Linear Baseline (Ridge)",
-  tier1_eb_ridge: "v1 Linear Baseline (Ridge)",
-};
+const STATIC_SNAPSHOT = rawSnapshot as unknown as EngineSnapshot;
 
-const STAT_LABELS: Record<string, { label: string; hint: string }> = {
-  min: { label: "Minutes / Game", hint: "Very consistent role stat" },
-  fga_36: { label: "Shots / 36 min", hint: "Shot volume per 36 minutes" },
-  ast_36: { label: "Assists / 36 min", hint: "Playmaking rate per 36 minutes" },
-  fg2_pct: { label: "2-Point %", hint: "Noisy over small samples" },
-  ts_pct: { label: "True Shooting %", hint: "Overall shooting efficiency" },
-  fg3_pct: { label: "3-Point %", hint: "Most volatile stat game-to-game" },
+const MODEL_META: Record<string, { name: string; desc: string }> = {
+  "v2.1_ensemble": {
+    name: "v2.1 Current (Ensemble)",
+    desc: "Blends LightGBM + PyTorch with strict pre-tip and injury-trap guardrails",
+  },
+  "v2.0_wide_alpha": {
+    name: "v2.0 (Previous)",
+    desc: "Earlier ensemble before tightening variance estimates and EV caps",
+  },
+  v1_archived: {
+    name: "v1 (Initial)",
+    desc: "First prototype before auto-refreshing rosters and pre-tip guardrails",
+  },
+  "Tier3+2_Ensemble": {
+    name: "v2.1 Current (Ensemble)",
+    desc: "Blends LightGBM accuracy with PyTorch team-usage conservation",
+  },
+  Tier3_PyTorch_Struct: {
+    name: "Neural Net (PyTorch)",
+    desc: "Custom neural net forcing teammates' usage & assist shares to sum to 100%",
+  },
+  tier3_pytorch: {
+    name: "Neural Net (PyTorch)",
+    desc: "Custom neural net forcing teammates' usage & assist shares to sum to 100%",
+  },
+  Tier2_LightGBM: {
+    name: "Boosted Trees (LightGBM)",
+    desc: "Decision-tree model learning pace, opponent defense, and rest interactions",
+  },
+  tier2_lgbm: {
+    name: "Boosted Trees (LightGBM)",
+    desc: "Decision-tree model learning pace, opponent defense, and rest interactions",
+  },
+  Tier1_EB_Ridge: {
+    name: "Linear Baseline (Ridge)",
+    desc: "Simple linear regression on shrunk per-minute averages",
+  },
+  tier1_eb_ridge: {
+    name: "Linear Baseline (Ridge)",
+    desc: "Simple linear regression on shrunk per-minute averages",
+  },
 };
 
 const ALTITUDE_TEAMS = new Set(["DEN", "UTA"]);
@@ -150,8 +165,8 @@ function decimalToAmerican(dec: number): string {
   return `-${Math.round(100 / (dec - 1))}`;
 }
 
-function friendlyModelName(id: string, fallback?: string): string {
-  return MODEL_LABELS[id] ?? fallback ?? id;
+function getModelMeta(id: string, fallback?: string) {
+  return MODEL_META[id] ?? { name: fallback ?? id, desc: "" };
 }
 
 function formatShortDate(iso: string): string {
@@ -172,7 +187,6 @@ function useNextUpdateCountdown() {
   useEffect(() => {
     const compute = () => {
       const now = new Date();
-      // Extract current Eastern Time wall-clock hours/minutes
       const parts = new Intl.DateTimeFormat("en-US", {
         timeZone: "America/Toronto",
         hour: "2-digit",
@@ -184,8 +198,8 @@ function useNextUpdateCountdown() {
       const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
       const minsNow = h * 60 + m;
 
-      const morning = 9 * 60; // 9:00 AM ET
-      const evening = 18 * 60; // 6:00 PM ET
+      const morning = 9 * 60;
+      const evening = 18 * 60;
 
       let diffMins: number;
       let nextLabel: string;
@@ -216,47 +230,61 @@ function useNextUpdateCountdown() {
 interface EquityCurveChartProps {
   curves: Record<string, EquityPoint[]>;
   dateRange?: { start: string; end: string };
-  showAllModels?: boolean;
+  allowCompareAll?: boolean;
 }
 
 function EquityCurveChart({
   curves,
   dateRange,
-  showAllModels = false,
+  allowCompareAll = false,
 }: EquityCurveChartProps) {
   const [pnlMode, setPnlMode] = useState<"flat" | "kelly">("flat");
+  const [compareAll, setCompareAll] = useState(false);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  // Curated visual hierarchy: muted older iterations + bold emerald current v2.1
+  // Overview shows ONLY v1 -> v2.0 -> v2.1 vs Random (-4.5%).
+  // Try It Yourself adds Linear Baseline by default + a "Compare All Models" toggle for LightGBM & PyTorch.
   const seriesConfigs = useMemo(() => {
     const base = [
       {
-        id: "tier1_eb_ridge",
-        label: "v1 Linear Baseline",
-        color: "#b97373", // muted dusty red
-        opacity: 0.6,
-        width: 1.5,
-      },
-      {
-        id: "v2.0_wide_alpha",
-        label: "v2.0 Previous",
-        color: "#8b83b8", // muted slate-purple
+        id: "v1_archived",
+        label: "v1",
+        color: "#a87070", // muted dusty red-gray
         opacity: 0.65,
         width: 1.6,
       },
-      ...(showAllModels
+      {
+        id: "v2.0_wide_alpha",
+        label: "v2.0",
+        color: "#8880b0", // muted slate-purple
+        opacity: 0.7,
+        width: 1.6,
+      },
+      ...(allowCompareAll
+        ? [
+            {
+              id: "tier1_eb_ridge",
+              label: "Linear Baseline",
+              color: "#7c8ea3", // muted slate-blue
+              opacity: 0.65,
+              width: 1.5,
+            },
+          ]
+        : []),
+      ...(allowCompareAll && compareAll
         ? [
             {
               id: "tier3_pytorch",
               label: "PyTorch Net",
-              color: "#6b8fb8", // muted slate-blue
-              opacity: 0.6,
-              width: 1.5,
+              color: "#60a5fa",
+              opacity: 0.75,
+              width: 1.6,
             },
             {
               id: "tier2_lgbm",
               label: "LightGBM",
-              color: "#c99b5b", // muted amber
-              opacity: 0.72,
+              color: "#d4a054",
+              opacity: 0.8,
               width: 1.6,
             },
           ]
@@ -264,15 +292,14 @@ function EquityCurveChart({
       {
         id: "v2.1_ensemble",
         label: "v2.1 Current",
-        color: "#10b981", // crisp emerald champion
+        color: "#10b981", // bold emerald champion
         opacity: 1.0,
         width: 2.5,
       },
     ];
     return base.filter((s) => (curves[s.id]?.length ?? 0) > 1);
-  }, [curves, showAllModels]);
+  }, [curves, allowCompareAll, compareAll]);
 
-  // Build unified chronological x-axis by unique dates (interpolating within each date)
   const chart = useMemo(() => {
     const allDates = Array.from(
       new Set(
@@ -287,15 +314,15 @@ function EquityCurveChart({
 
     const maxDateIdx = Math.max(1, allDates.length - 1);
     const W = 440;
-    const H = 165;
-    const padL = 34;
+    const H = 172;
+    const padL = 38;
     const padR = 14;
     const padT = 14;
     const padB = 24;
 
-    // Collect all Y values including random -4.5% baseline over v2.1's bet count
     const v21Len = (curves["v2.1_ensemble"]?.length ?? 100) - 1;
-    const randomEndY = pnlMode === "flat" ? -0.0455 * v21Len : -0.0455 * v21Len * 0.6;
+    const randomEndY =
+      pnlMode === "flat" ? -0.0455 * v21Len : -0.0455 * v21Len * 0.6;
 
     const allVals: number[] = [0, randomEndY];
     for (const s of seriesConfigs) {
@@ -314,10 +341,8 @@ function EquityCurveChart({
     const toY = (val: number) =>
       H - padB - ((val - minY) / (maxY - minY)) * (H - padT - padB);
 
-    // Map each model's points along its real dates, spacing multiple bets within a day evenly
     const paths = seriesConfigs.map((s) => {
       const pts = curves[s.id] ?? [];
-      // Group counts per date so intraday bets spread smoothly across that day's slot
       const countsPerDate = new Map<string, number>();
       for (const p of pts) {
         countsPerDate.set(p.d, (countsPerDate.get(p.d) ?? 0) + 1);
@@ -343,10 +368,8 @@ function EquityCurveChart({
       return { ...s, dStr, last };
     });
 
-    // Random guessing (-4.5% house edge) reference line across the date span
     const randomPath = `M ${toX(0).toFixed(1)} ${toY(0).toFixed(1)} L ${toX(1).toFixed(1)} ${toY(randomEndY).toFixed(1)}`;
 
-    // Pick 3 clean X-axis date ticks (start, mid, end)
     const xTicks =
       allDates.length <= 2
         ? allDates.map((d, i) => ({
@@ -365,10 +388,9 @@ function EquityCurveChart({
             },
           ];
 
-    // Y ticks
     const yZero = toY(0);
-    const yTop = Math.round(rawMax / 5) * 5;
-    const yBot = Math.round(rawMin / 5) * 5;
+    const yTop = Math.round(rawMax / 10) * 10;
+    const yBot = Math.round(rawMin / 10) * 10;
 
     return {
       W,
@@ -377,13 +399,11 @@ function EquityCurveChart({
       padR,
       paths,
       randomPath,
-      randomEndY,
       xTicks,
-      yZero,
       yTicks: [
-        { val: yTop, y: toY(yTop) },
+        ...(yTop > 5 ? [{ val: yTop, y: toY(yTop) }] : []),
         { val: 0, y: yZero },
-        ...(yBot < -2 ? [{ val: yBot, y: toY(yBot) }] : []),
+        ...(yBot < -5 ? [{ val: yBot, y: toY(yBot) }] : []),
       ],
     };
   }, [curves, seriesConfigs, pnlMode]);
@@ -400,63 +420,101 @@ function EquityCurveChart({
           {dateRange?.start && (
             <p className="font-mono-clean text-[10px] text-[var(--ink-faint)]">
               {formatShortDate(dateRange.start)} – {formatShortDate(dateRange.end)} ·
-              Cumulative units won/lost
+              Hover any model to highlight
             </p>
           )}
         </div>
 
-        <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] p-0.5 text-[10px]">
-          <button
-            type="button"
-            onClick={() => setPnlMode("flat")}
-            className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
-              pnlMode === "flat"
-                ? "bg-[var(--ink)] text-[var(--bg)]"
-                : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
-            }`}
-          >
-            Flat 1u
-          </button>
-          <button
-            type="button"
-            onClick={() => setPnlMode("kelly")}
-            className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
-              pnlMode === "kelly"
-                ? "bg-[var(--ink)] text-[var(--bg)]"
-                : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
-            }`}
-          >
-            Quarter-Kelly
-          </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {allowCompareAll && (
+            <button
+              type="button"
+              onClick={() => setCompareAll((v) => !v)}
+              className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                compareAll
+                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                  : "border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {compareAll ? "Showing All Models" : "Compare All Models"}
+            </button>
+          )}
+
+          <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] p-0.5 text-[10px]">
+            <button
+              type="button"
+              onClick={() => setPnlMode("flat")}
+              className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+                pnlMode === "flat"
+                  ? "bg-[var(--ink)] text-[var(--bg)]"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              Flat 1u
+            </button>
+            <button
+              type="button"
+              onClick={() => setPnlMode("kelly")}
+              className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+                pnlMode === "kelly"
+                  ? "bg-[var(--ink)] text-[var(--bg)]"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              Quarter-Kelly
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[10px]">
-        {chart.paths.map((p) => (
-          <span
-            key={p.id}
-            className="inline-flex items-center gap-1.5 text-[var(--ink-muted)]"
-          >
-            <span
-              className="h-0.5 w-3 rounded-full"
-              style={{ backgroundColor: p.color, opacity: p.opacity }}
-            />
-            <span className={p.id === "v2.1_ensemble" ? "font-semibold text-[var(--ink)]" : ""}>
-              {p.label}
-            </span>
-            {p.last && (
-              <span className="font-mono-clean text-[var(--ink-faint)]">
-                ({p.last.val >= 0 ? "+" : ""}
-                {p.last.val.toFixed(1)}u)
+      {/* Interactive Legend (hover to highlight line) */}
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
+        {chart.paths.map((p) => {
+          const isDimmed = hoveredId !== null && hoveredId !== p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onMouseEnter={() => setHoveredId(p.id)}
+              onMouseLeave={() => setHoveredId(null)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 transition-opacity ${
+                isDimmed ? "opacity-35" : "opacity-100"
+              }`}
+            >
+              <span
+                className="h-0.5 w-3 rounded-full"
+                style={{ backgroundColor: p.color, opacity: hoveredId === p.id ? 1 : p.opacity }}
+              />
+              <span
+                className={
+                  p.id === "v2.1_ensemble" || hoveredId === p.id
+                    ? "font-semibold text-[var(--ink)]"
+                    : "text-[var(--ink-muted)]"
+                }
+              >
+                {p.label}
               </span>
-            )}
-          </span>
-        ))}
-        <span className="inline-flex items-center gap-1.5 text-[var(--ink-faint)]">
+              {p.last && (
+                <span className="font-mono-clean text-[var(--ink-faint)]">
+                  ({p.last.val >= 0 ? "+" : ""}
+                  {p.last.val.toFixed(1)}u)
+                </span>
+              )}
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          onMouseEnter={() => setHoveredId("random")}
+          onMouseLeave={() => setHoveredId(null)}
+          className={`inline-flex cursor-pointer items-center gap-1.5 text-[var(--ink-faint)] transition-opacity ${
+            hoveredId !== null && hoveredId !== "random" ? "opacity-35" : "opacity-100"
+          }`}
+        >
           <span className="h-0.5 w-3 border-t border-dashed border-[var(--ink-faint)]" />
-          Random (-4.5% house edge)
-        </span>
+          Random (4.5% House Edge)
+        </button>
       </div>
 
       {/* SVG Equity Curve */}
@@ -466,7 +524,6 @@ function EquityCurveChart({
         role="img"
         aria-label="Multi-model cumulative profit curve over time"
       >
-        {/* Horizontal grid + Y labels */}
         {chart.yTicks.map((t) => (
           <g key={t.val}>
             <line
@@ -489,39 +546,61 @@ function EquityCurveChart({
           </g>
         ))}
 
-        {/* Random -4.5% house edge reference */}
+        {/* Random (4.5% house edge) line */}
         <path
           d={chart.randomPath}
           fill="none"
           stroke="var(--ink-faint)"
-          strokeWidth="1.2"
+          strokeWidth={hoveredId === "random" ? 2.2 : 1.2}
           strokeDasharray="3 3"
-          opacity="0.65"
+          opacity={
+            hoveredId === null ? 0.65 : hoveredId === "random" ? 1 : 0.2
+          }
+          onMouseEnter={() => setHoveredId("random")}
+          onMouseLeave={() => setHoveredId(null)}
+          className="cursor-pointer transition-all"
         />
 
         {/* Model curves */}
-        {chart.paths.map((p) => (
-          <g key={p.id}>
-            <path
-              d={p.dStr}
-              fill="none"
-              stroke={p.color}
-              strokeWidth={p.width}
-              strokeOpacity={p.opacity}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {p.last && (
-              <circle
-                cx={p.last.x}
-                cy={p.last.y}
-                r={p.id === "v2.1_ensemble" ? 3.5 : 2.3}
-                fill={p.color}
-                fillOpacity={p.opacity}
+        {chart.paths.map((p) => {
+          const isHovered = hoveredId === p.id;
+          const isDimmed = hoveredId !== null && !isHovered;
+          return (
+            <g
+              key={p.id}
+              onMouseEnter={() => setHoveredId(p.id)}
+              onMouseLeave={() => setHoveredId(null)}
+              className="cursor-pointer"
+            >
+              {/* Invisible wide hit-area path for easy hovering */}
+              <path
+                d={p.dStr}
+                fill="none"
+                stroke="transparent"
+                strokeWidth={10}
               />
-            )}
-          </g>
-        ))}
+              <path
+                d={p.dStr}
+                fill="none"
+                stroke={p.color}
+                strokeWidth={isHovered ? p.width + 1.2 : p.width}
+                strokeOpacity={isHovered ? 1 : isDimmed ? 0.16 : p.opacity}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="transition-all duration-150"
+              />
+              {p.last && (
+                <circle
+                  cx={p.last.x}
+                  cy={p.last.y}
+                  r={isHovered ? 4.2 : p.id === "v2.1_ensemble" ? 3.4 : 2.3}
+                  fill={p.color}
+                  fillOpacity={isHovered ? 1 : isDimmed ? 0.16 : p.opacity}
+                />
+              )}
+            </g>
+          );
+        })}
 
         {/* X-axis dates */}
         {chart.xTicks.map((tick, idx) => (
@@ -529,24 +608,31 @@ function EquityCurveChart({
             key={`${tick.label}-${idx}`}
             x={tick.x}
             y={chart.H - 6}
-            textAnchor={idx === 0 ? "start" : idx === chart.xTicks.length - 1 ? "end" : "middle"}
+            textAnchor={
+              idx === 0 ? "start" : idx === chart.xTicks.length - 1 ? "end" : "middle"
+            }
             className="fill-[var(--ink-faint)] font-mono-clean text-[9px]"
           >
             {tick.label}
           </text>
         ))}
       </svg>
+
+      {/* Plain-English sizing explanation */}
+      <p className="mt-1.5 text-[10px] leading-relaxed text-[var(--ink-faint)]">
+        {pnlMode === "flat"
+          ? "Flat 1u: risks the exact same 1-unit stake on every pick. Switch to Quarter-Kelly to see variable bet sizing."
+          : "Quarter-Kelly: scales bet size up when the model sees a bigger edge over DraftKings, capped at 25% of full Kelly to limit volatility."}
+      </p>
     </div>
   );
 }
-
-const STATIC_SNAPSHOT = rawSnapshot as unknown as EngineSnapshot;
 
 export function NbaBettingDemo() {
   const data = STATIC_SNAPSHOT;
 
   const [mode, setMode] = useState<"overview" | "interactive">("overview");
-  const [tab, setTab] = useState<"baselines" | "picks" | "sandbox" | "shrinkage">("baselines");
+  const [tab, setTab] = useState<"baselines" | "picks" | "sandbox">("baselines");
   const [teamCode, setTeamCode] = useState("HOU");
   const [oppCode, setOppCode] = useState("LAL");
   const [venue, setVenue] = useState<"home" | "away">("home");
@@ -554,24 +640,24 @@ export function NbaBettingDemo() {
     STATIC_SNAPSHOT.available_models[0]?.id ?? "v2.1_ensemble"
   );
   const [outIds, setOutIds] = useState<number[]>([]);
-  const [shrinkWeight, setShrinkWeight] = useState(70);
   const [showGlossary, setShowGlossary] = useState(false);
 
   const countdown = useNextUpdateCountdown();
 
   const team = useMemo(() => {
-    if (!data) return null;
     return data.teams.find((t) => t.tricode === teamCode) ?? data.teams[0] ?? null;
   }, [data, teamCode]);
 
   const opponent = useMemo(() => {
-    if (!data || !team) return null;
-    const found = data.teams.find((t) => t.tricode === oppCode && t.tricode !== team.tricode);
+    if (!team) return null;
+    const found = data.teams.find(
+      (t) => t.tricode === oppCode && t.tricode !== team.tricode
+    );
     return found ?? data.teams.find((t) => t.tricode !== team.tricode) ?? null;
   }, [data, team, oppCode]);
 
   const leagueAvgDefRtg = useMemo(() => {
-    if (!data || data.teams.length === 0) return 114.5;
+    if (data.teams.length === 0) return 114.5;
     const vals = data.teams.map((t) => t.def_rtg ?? 114.5);
     return vals.reduce((a, b) => a + b, 0) / vals.length;
   }, [data]);
@@ -582,7 +668,10 @@ export function NbaBettingDemo() {
     }
     const matchupPace = 0.5 * (team.pace + opponent.pace);
     const oppDefRtg = opponent.def_rtg ?? 114.5;
-    const paceFactor = Math.max(0.92, Math.min(1.08, matchupPace / Math.max(team.pace, 85)));
+    const paceFactor = Math.max(
+      0.92,
+      Math.min(1.08, matchupPace / Math.max(team.pace, 85))
+    );
     const defFactor = Math.max(0.9, Math.min(1.1, oppDefRtg / leagueAvgDefRtg));
     const venueFactor = venue === "home" ? 1.012 : 0.988;
     const isAltitude = venue === "away" && ALTITUDE_TEAMS.has(opponent.tricode);
@@ -605,7 +694,6 @@ export function NbaBettingDemo() {
     });
   };
 
-  // Strict 240-minute water-filling redistribution powered by real 2026-27 roster
   const projections = useMemo(() => {
     if (!team) return [];
     const active = team.roster.filter((p) => !outIds.includes(p.id));
@@ -676,7 +764,6 @@ export function NbaBettingDemo() {
   }, [team, outIds, modelId, matchupContext.mult]);
 
   const modelLadderRows = useMemo(() => {
-    if (!data) return [];
     const order = [
       "Tier1_EB_Ridge",
       "Tier2_LightGBM",
@@ -707,15 +794,6 @@ export function NbaBettingDemo() {
   const v21Ledger =
     gradedPaperModels.find((m) => m.model_id === "v2.1_ensemble") ??
     gradedPaperModels[0];
-
-  const ebPriorList = [
-    data.eb_priors["min"],
-    data.eb_priors["fga_36"],
-    data.eb_priors["ast_36"],
-    data.eb_priors["fg2_pct"],
-    data.eb_priors["ts_pct"],
-    data.eb_priors["fg3_pct"],
-  ].filter(Boolean);
 
   const projectionModels = data.available_models.filter(
     (m) => m.id in (team.roster[0]?.models ?? {})
@@ -754,21 +832,26 @@ export function NbaBettingDemo() {
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           <Clock className="h-3 w-3" />
           <span>
-            {countdown ? `Next update in ${countdown}` : `Updated ${data.as_of_date}`}
+            {countdown
+              ? `Next update in ${countdown}`
+              : `Last Updated ${data.as_of_date}`}
           </span>
         </div>
       </div>
 
       {/* =====================================================================
-          MODE 1: OVERVIEW (Default — clear storytelling for any visitor)
+          MODE 1: OVERVIEW (Non-technical friendly, zero jargon)
          ===================================================================== */}
       {mode === "overview" && (
         <div className="mt-3.5 space-y-3.5">
           <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
             <strong className="text-[var(--ink)]">What this does:</strong>{" "}
-            Predicts how many points and assists NBA players will score tonight,
-            compares those forecasts against real DraftKings betting lines, and
-            automatically logs every pre-tip pick twice a day—no manual cherry-picking.
+            Predicts how many points and assists NBA players will score tonight
+            and compares those forecasts against real DraftKings betting lines.
+            Whenever the model spots a meaningful edge—where its projected
+            probability beats the sportsbook&apos;s odds—it automatically logs a
+            pre-tip paper bet. DraftKings builds a ~4.5% house edge into every
+            line, so randomly guessing Over/Under averages −4.5% ROI.
           </p>
 
           {/* Headline KPI strip */}
@@ -790,7 +873,8 @@ export function NbaBettingDemo() {
                   Flat Profit / ROI
                 </p>
                 <p className="font-mono-clean mt-0.5 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-                  +{v21Ledger.flat_pnl.toFixed(1)}u ({v21Ledger.flat_roi_pct >= 0 ? "+" : ""}
+                  +{v21Ledger.flat_pnl.toFixed(1)}u (
+                  {v21Ledger.flat_roi_pct >= 0 ? "+" : ""}
                   {v21Ledger.flat_roi_pct.toFixed(1)}%)
                 </p>
               </div>
@@ -805,51 +889,53 @@ export function NbaBettingDemo() {
             </div>
           )}
 
-          {/* Real Live Equity Curve Over Time (v1 -> v2.0 -> v2.1 vs Random) */}
+          {/* Clean Overview Equity Curve: v1 -> v2.0 -> v2.1 vs Random */}
           {data.paper_trading.equity_curves && (
             <EquityCurveChart
               curves={data.paper_trading.equity_curves}
               dateRange={data.paper_trading.date_range}
-              showAllModels={false}
+              allowCompareAll={false}
             />
           )}
 
-          {/* 3-card plain-English breakdown */}
+          {/* 3-card concrete recruiter-friendly breakdown */}
           <div className="grid gap-2.5 sm:grid-cols-3">
             <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
               <p className="text-xs font-semibold text-[var(--ink)]">
-                1. Uncommon Inputs
+                Automated Twice Daily
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
-                Tracks the NBA&apos;s strict 240-minute team cap on injuries,
-                plus floor spacing, rim deterrence, and travel/altitude fatigue.
+                Refreshes NBA box scores, pulls DraftKings lines at 6:00 PM ET,
+                and grades every pick at 9:00 AM ET with zero manual cherry-picking.
               </p>
             </div>
             <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
               <p className="text-xs font-semibold text-[var(--ink)]">
-                2. Ignores Fluke Streaks
+                Lineup-Aware Pricing
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
-                Separates repeatable minutes from lucky 5-game 3-point shooting
-                streaks so it doesn&apos;t overpay for hot hands.
+                Redistributes all 240 team minutes when starters sit and filters
+                out short-term shooting luck before comparing against sportsbook
+                odds.
               </p>
             </div>
             <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
               <p className="text-xs font-semibold text-[var(--ink)]">
-                3. Iterated Over Time
+                Visible Model Iteration
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
-                Moved from a simple linear baseline (v1) → v2.0 → v2.1 Ensemble,
-                beating the sportsbook&apos;s 4.5% house edge live.
+                Every version (v1 → v2.0 → v2.1) stays logged on the chart so
+                you can see how fixing early mistakes turned −38u into +27u.
               </p>
             </div>
           </div>
 
           {/* CTA into Interactive mode */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
-            <span className="text-xs text-[var(--ink-muted)]">
-              Want to test injuries on any of the 30 NBA teams or inspect live
-              picks?
+            <span className="max-w-md text-xs leading-relaxed text-[var(--ink-muted)]">
+              Test the tool yourself—see how ruling a player out shifts the rest
+              of the team&apos;s expected stats, inspect live picks, and check
+              tonight&apos;s points and assists projections.
             </span>
             <button
               type="button"
@@ -857,7 +943,7 @@ export function NbaBettingDemo() {
                 setMode("interactive");
                 setTab("sandbox");
               }}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
             >
               Try It Yourself
               <ArrowRight className="h-3.5 w-3.5" />
@@ -867,11 +953,10 @@ export function NbaBettingDemo() {
       )}
 
       {/* =====================================================================
-          MODE 2: TRY IT YOURSELF (Ordered Most -> Least Important)
+          MODE 2: TRY IT YOURSELF (3 Focused Tabs: Performance -> Picks -> Sandbox)
          ===================================================================== */}
       {mode === "interactive" && (
         <div className="mt-3">
-          {/* Ordered tabs: Model Performance -> Model Picks -> Lineup Sandbox -> Hot Streaks */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5 text-xs">
             <div className="flex flex-wrap gap-1.5">
               {(
@@ -886,7 +971,6 @@ export function NbaBettingDemo() {
                     }`,
                   },
                   { id: "sandbox", label: "Lineup Sandbox" },
-                  { id: "shrinkage", label: "Hot Streaks" },
                 ] as const
               ).map((t) => (
                 <button
@@ -918,36 +1002,37 @@ export function NbaBettingDemo() {
             <div className="mt-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 text-[11px] leading-relaxed text-[var(--ink-muted)]">
               <ul className="space-y-1">
                 <li>
-                  <strong className="text-[var(--ink)]">MAE / CRPS:</strong>{" "}
-                  Average prediction error on unseen games (lower = better).
+                  <strong className="text-[var(--ink)]">Avg Error (MAE) &amp; CRPS:</strong>{" "}
+                  How far off predictions are on unseen games (lower = more
+                  accurate).
                 </li>
                 <li>
                   <strong className="text-[var(--ink)]">Brier Score:</strong>{" "}
-                  Probability accuracy (0.250 = coin flip; lower = sharper than
-                  DraftKings).
+                  Measures how accurate win probabilities are (0.250 = coin
+                  flip; lower = better than DraftKings).
                 </li>
                 <li>
-                  <strong className="text-[var(--ink)]">-4.5% House Edge:</strong>{" "}
-                  Sportsbooks charge vig (typically -110 odds), so random 50/50
-                  guessing loses 4.5% long-term.
+                  <strong className="text-[var(--ink)]">4.5% House Edge:</strong>{" "}
+                  DraftKings charges a fee (vig) on standard Over/Under odds, so
+                  random guessing loses 4.5% on average.
                 </li>
                 <li>
-                  <strong className="text-[var(--ink)]">Shrinkage / xPTS:</strong>{" "}
-                  Pulls noisy 5-game streaks back toward a player&apos;s expected
-                  scoring baseline.
+                  <strong className="text-[var(--ink)]">Quarter-Kelly:</strong>{" "}
+                  Scales bet size up on stronger edges, capped at 25% of full
+                  Kelly to protect the bankroll.
                 </li>
               </ul>
             </div>
           )}
 
-          {/* TAB 1 (Most Important): Model Performance */}
+          {/* TAB 1: Model Performance */}
           {tab === "baselines" && (
             <div className="mt-3 space-y-3">
               {data.paper_trading.equity_curves && (
                 <EquityCurveChart
                   curves={data.paper_trading.equity_curves}
                   dateRange={data.paper_trading.date_range}
-                  showAllModels={true}
+                  allowCompareAll={true}
                 />
               )}
 
@@ -958,7 +1043,7 @@ export function NbaBettingDemo() {
                     Live Pre-Tip Paper Ledger vs. Baselines
                   </span>
                   <span className="font-mono-clean text-[10px] text-[var(--ink-faint)]">
-                    Lower Brier = sharper probabilities
+                    Lower Brier = more accurate win probabilities
                   </span>
                 </div>
                 <table className="w-full text-left text-xs">
@@ -972,62 +1057,80 @@ export function NbaBettingDemo() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px]">
-                    {gradedPaperModels.map((m) => (
-                      <tr
-                        key={m.model_id}
-                        className={
-                          m.model_id === "v2.1_ensemble"
-                            ? "bg-[var(--accent-soft)]/40"
-                            : ""
-                        }
-                      >
-                        <td className="px-3 py-1.5 font-sans font-medium text-[var(--ink)]">
-                          {friendlyModelName(m.model_id)}
-                        </td>
-                        <td className="px-2 py-1.5 text-right text-[var(--ink-muted)]">
-                          {m.wins}-{m.losses}
-                        </td>
-                        <td className="px-2 py-1.5 text-right text-[var(--ink)]">
-                          {(m.win_rate * 100).toFixed(1)}%
-                        </td>
-                        <td
-                          className={`px-2 py-1.5 text-right font-semibold ${
-                            m.flat_roi_pct >= 0
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : "text-rose-600 dark:text-rose-400"
-                          }`}
+                    {gradedPaperModels.map((m) => {
+                      const meta = getModelMeta(m.model_id);
+                      return (
+                        <tr
+                          key={m.model_id}
+                          className={
+                            m.model_id === "v2.1_ensemble"
+                              ? "bg-[var(--accent-soft)]/40"
+                              : ""
+                          }
                         >
-                          {m.flat_roi_pct >= 0 ? "+" : ""}
-                          {m.flat_roi_pct.toFixed(1)}%
-                        </td>
-                        <td className="px-2.5 py-1.5 text-right font-medium text-[var(--ink)]">
-                          {m.model_brier?.toFixed(3) ?? "—"}
-                        </td>
-                      </tr>
-                    ))}
+                          <td className="px-3 py-2 font-sans">
+                            <p className="font-medium text-[var(--ink)]">
+                              {meta.name}
+                            </p>
+                            {meta.desc && (
+                              <p className="mt-0.5 text-[10px] leading-snug text-[var(--ink-faint)]">
+                                {meta.desc}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-2 py-2 text-right whitespace-nowrap text-[var(--ink-muted)]">
+                            {m.wins}-{m.losses}
+                          </td>
+                          <td className="px-2 py-2 text-right whitespace-nowrap text-[var(--ink)]">
+                            {(m.win_rate * 100).toFixed(1)}%
+                          </td>
+                          <td
+                            className={`px-2 py-2 text-right whitespace-nowrap font-semibold ${
+                              m.flat_roi_pct >= 0
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-rose-600 dark:text-rose-400"
+                            }`}
+                          >
+                            {m.flat_roi_pct >= 0 ? "+" : ""}
+                            {m.flat_roi_pct.toFixed(1)}%
+                          </td>
+                          <td className="px-2.5 py-2 text-right whitespace-nowrap font-medium text-[var(--ink)]">
+                            {m.model_brier?.toFixed(3) ?? "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
 
                     {v21Ledger?.book_brier != null && (
                       <tr className="bg-[var(--bg-subtle)]/50 text-[var(--ink-muted)]">
-                        <td className="px-3 py-1.5 font-sans font-medium">
-                          DraftKings Market (Implied)
+                        <td className="px-3 py-2 font-sans">
+                          <p className="font-medium">DraftKings Market (Implied)</p>
+                          <p className="mt-0.5 text-[10px] text-[var(--ink-faint)]">
+                            Win probability implied directly by DraftKings odds
+                          </p>
                         </td>
-                        <td className="px-2 py-1.5 text-right">Market</td>
-                        <td className="px-2 py-1.5 text-right">52.4%</td>
-                        <td className="px-2 py-1.5 text-right">0.0%</td>
-                        <td className="px-2.5 py-1.5 text-right">
+                        <td className="px-2 py-2 text-right">Market</td>
+                        <td className="px-2 py-2 text-right">52.4%</td>
+                        <td className="px-2 py-2 text-right">0.0%</td>
+                        <td className="px-2.5 py-2 text-right">
                           {v21Ledger.book_brier.toFixed(3)}
                         </td>
                       </tr>
                     )}
 
                     <tr className="bg-[var(--bg-subtle)]/80 text-[var(--ink-faint)]">
-                      <td className="px-3 py-1.5 font-sans">
-                        Random Guessing (-110 vig)
+                      <td className="px-3 py-2 font-sans">
+                        <p className="font-medium">
+                          Random Guessing (4.5% House Edge)
+                        </p>
+                        <p className="mt-0.5 text-[10px]">
+                          50/50 coin flip on standard Over/Under lines
+                        </p>
                       </td>
-                      <td className="px-2 py-1.5 text-right">Baseline</td>
-                      <td className="px-2 py-1.5 text-right">50.0%</td>
-                      <td className="px-2 py-1.5 text-right">-4.5%</td>
-                      <td className="px-2.5 py-1.5 text-right">0.250</td>
+                      <td className="px-2 py-2 text-right">Baseline</td>
+                      <td className="px-2 py-2 text-right">50.0%</td>
+                      <td className="px-2 py-2 text-right">-4.5%</td>
+                      <td className="px-2.5 py-2 text-right">0.250</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1040,43 +1143,57 @@ export function NbaBettingDemo() {
                     Out-of-Sample Accuracy (9,552 Unseen 2026–27 Games)
                   </span>
                   <span className="font-mono-clean text-[10px] text-[var(--ink-faint)]">
-                    Minutes MAE: {data.stage_b_test.mae_stage_b.toFixed(2)} vs{" "}
-                    {data.stage_b_test.mae_eb_baseline.toFixed(2)} naive
+                    Minutes Avg Error: {data.stage_b_test.mae_stage_b.toFixed(2)}m
+                    vs {data.stage_b_test.mae_eb_baseline.toFixed(2)}m naive
                   </span>
                 </div>
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-[var(--border)] text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
                       <th className="px-3 py-1.5 font-medium">Model</th>
-                      <th className="px-2.5 py-1.5 text-right font-medium">PTS Error</th>
+                      <th className="px-2.5 py-1.5 text-right font-medium">
+                        PTS Avg Error
+                      </th>
                       <th className="px-2.5 py-1.5 text-right font-medium">CRPS</th>
-                      <th className="px-2.5 py-1.5 text-right font-medium">AST Error</th>
+                      <th className="px-2.5 py-1.5 text-right font-medium">
+                        AST Avg Error
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px]">
-                    {modelLadderRows.map((row) => (
-                      <tr
-                        key={row.name}
-                        className={
-                          row.name === "Tier3+2_Ensemble"
-                            ? "bg-[var(--accent-soft)]/50"
-                            : ""
-                        }
-                      >
-                        <td className="px-3 py-1.5 font-sans font-medium text-[var(--ink)]">
-                          {friendlyModelName(row.name)}
-                        </td>
-                        <td className="px-2.5 py-1.5 text-right text-[var(--ink)]">
-                          {row.pts.mae.toFixed(3)}
-                        </td>
-                        <td className="px-2.5 py-1.5 text-right text-[var(--ink-muted)]">
-                          {row.pts.crps.toFixed(3)}
-                        </td>
-                        <td className="px-2.5 py-1.5 text-right text-[var(--ink)]">
-                          {row.ast.mae.toFixed(3)}
-                        </td>
-                      </tr>
-                    ))}
+                    {modelLadderRows.map((row) => {
+                      const meta = getModelMeta(row.name);
+                      return (
+                        <tr
+                          key={row.name}
+                          className={
+                            row.name === "Tier3+2_Ensemble"
+                              ? "bg-[var(--accent-soft)]/50"
+                              : ""
+                          }
+                        >
+                          <td className="px-3 py-2 font-sans">
+                            <p className="font-medium text-[var(--ink)]">
+                              {meta.name}
+                            </p>
+                            {meta.desc && (
+                              <p className="mt-0.5 text-[10px] text-[var(--ink-faint)]">
+                                {meta.desc}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-2.5 py-2 text-right text-[var(--ink)]">
+                            {row.pts.mae.toFixed(3)}
+                          </td>
+                          <td className="px-2.5 py-2 text-right text-[var(--ink-muted)]">
+                            {row.pts.crps.toFixed(3)}
+                          </td>
+                          <td className="px-2.5 py-2 text-right text-[var(--ink)]">
+                            {row.ast.mae.toFixed(3)}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1086,14 +1203,15 @@ export function NbaBettingDemo() {
           {/* TAB 2: Model Picks (Continuous Automated Log) */}
           {tab === "picks" && (
             <div className="mt-3 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
-                <p>
-                  Every pick below is logged{" "}
-                  <strong className="text-[var(--ink)]">automatically pre-tip</strong>{" "}
-                  at 6:00 PM ET and graded at 9:00 AM ET—not cherry-picked. Click
-                  any row to inspect that team.
-                </p>
-              </div>
+              <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+                Every pick below is logged automatically at{" "}
+                <strong className="text-[var(--ink)]">6:00 PM ET</strong> and
+                graded at{" "}
+                <strong className="text-[var(--ink)]">9:00 AM ET</strong> the
+                next morning. These are live pre-tip paper bets from the most
+                recent NBA slate, so not every pick wins. Click any row to
+                inspect that team.
+              </p>
 
               {data.paper_trading.recent_bets &&
               data.paper_trading.recent_bets.length > 0 ? (
@@ -1103,8 +1221,11 @@ export function NbaBettingDemo() {
                       <tr className="border-b border-[var(--border)] text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
                         <th className="px-2.5 py-1.5 font-medium">Player</th>
                         <th className="px-2 py-1.5 font-medium">Pick (DK)</th>
-                        <th className="px-2 py-1.5 text-right font-medium">
-                          Model / Book
+                        <th
+                          className="px-2 py-1.5 text-right font-medium"
+                          title="Model predicted hit rate vs DraftKings implied win probability"
+                        >
+                          Model % / DK %
                         </th>
                         <th className="px-2 py-1.5 text-right font-medium">EV</th>
                         <th className="px-2.5 py-1.5 text-right font-medium">
@@ -1173,6 +1294,10 @@ export function NbaBettingDemo() {
                       })}
                     </tbody>
                   </table>
+                  <p className="border-t border-[var(--border)] px-3 py-1.5 text-[10px] text-[var(--ink-faint)]">
+                    Model % = our predicted probability of hitting · DK % =
+                    DraftKings&apos; implied win probability from the odds.
+                  </p>
                 </div>
               ) : (
                 <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4 text-center text-xs text-[var(--ink-muted)]">
@@ -1182,10 +1307,9 @@ export function NbaBettingDemo() {
             </div>
           )}
 
-          {/* TAB 3: Lineup Sandbox (Consistent +x.x on MIN, PTS, AND AST) */}
+          {/* TAB 3: Lineup Sandbox */}
           {tab === "sandbox" && (
             <div className="mt-3">
-              {/* Team, Home/Away, Opponent & Model controls */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <select
@@ -1252,7 +1376,7 @@ export function NbaBettingDemo() {
                 >
                   {projectionModels.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {friendlyModelName(m.id, m.label)}
+                      {getModelMeta(m.id, m.label).name}
                     </option>
                   ))}
                 </select>
@@ -1403,122 +1527,13 @@ export function NbaBettingDemo() {
               </div>
             </div>
           )}
-
-          {/* TAB 4: Hot Streaks & Shrinkage */}
-          {tab === "shrinkage" && (
-            <div className="mt-3 space-y-3">
-              <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-                Minutes and shot volume stay consistent, while 3-point shooting
-                is mostly noise over 5 games. Shrinkage pulls lucky streaks back
-                toward a player&apos;s true baseline.
-              </p>
-
-              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
-                <p className="mb-2 text-[11px] font-medium text-[var(--ink)]">
-                  How Repeatable Is Each Stat? (Blue = Reliable · Amber = Noisy)
-                </p>
-                <div className="space-y-2">
-                  {ebPriorList.map((pr) => {
-                    const meta = STAT_LABELS[pr.stat_name] ?? {
-                      label: pr.stat_name,
-                      hint: "",
-                    };
-                    return (
-                      <div
-                        key={pr.stat_name}
-                        title={meta.hint}
-                        className="grid grid-cols-[108px_1fr_68px] items-center gap-2 text-[11px]"
-                      >
-                        <span className="truncate font-medium text-[var(--ink)]">
-                          {meta.label}
-                        </span>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-                          <div
-                            className={`h-full rounded-full ${
-                              pr.category === "role_volume"
-                                ? "bg-[var(--accent)]"
-                                : "bg-amber-500"
-                            }`}
-                            style={{ width: `${Math.round(pr.split_half_r * 100)}%` }}
-                          />
-                        </div>
-                        <span className="font-mono-clean text-right text-[10px] text-[var(--ink-muted)]">
-                          r = {pr.split_half_r.toFixed(2)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
-                <label className="block text-[11px]">
-                  <div className="flex flex-wrap justify-between gap-1 text-[var(--ink-muted)]">
-                    <span>
-                      <strong className="text-[var(--ink)]">{team.tricode}</strong>{" "}
-                      Last-5 Hot/Cold Streaks
-                    </span>
-                    <span className="font-mono-clean text-[var(--ink)]">
-                      {shrinkWeight}% baseline
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    step={5}
-                    value={shrinkWeight}
-                    onChange={(e) => setShrinkWeight(Number(e.target.value))}
-                    className="mt-1.5 w-full accent-[var(--accent)]"
-                  />
-                  <div className="mt-0.5 flex justify-between font-mono-clean text-[9px] text-[var(--ink-faint)]">
-                    <span>Raw Last 5</span>
-                    <span>Full Baseline</span>
-                  </div>
-                </label>
-
-                <div className="mt-2.5 space-y-1.5">
-                  {team.roster.slice(0, 5).map((p) => {
-                    const trap = Math.abs(p.shooting_luck_l5) >= 3.0;
-                    const k = shrinkWeight / 100;
-                    const post = p.xpts_l5 * k + p.l5_pts * (1 - k);
-                    return (
-                      <div
-                        key={p.id}
-                        className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-1.5 text-[11px]"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-medium text-[var(--ink)]">
-                            {p.name}
-                          </span>
-                          {trap && (
-                            <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 font-mono-clean text-[9px] font-medium text-amber-700 dark:text-amber-300">
-                              <AlertTriangle className="h-2.5 w-2.5" />
-                              {p.shooting_luck_l5 > 0 ? "Hot" : "Cold"} (
-                              {p.shooting_luck_l5 > 0 ? "+" : ""}
-                              {p.shooting_luck_l5.toFixed(1)})
-                            </span>
-                          )}
-                        </div>
-                        <span className="font-mono-clean text-[10px] text-[var(--ink-muted)]">
-                          L5: {p.l5_pts.toFixed(1)} · Exp: {p.xpts_l5.toFixed(1)} ·{" "}
-                          <strong className="text-[var(--accent)]">
-                            Adj: {post.toFixed(1)}
-                          </strong>
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
       {/* Footer metadata */}
       <div className="mt-3.5 border-t border-[var(--border)] pt-2.5 font-mono-clean text-[10px] text-[var(--ink-faint)]">
-        Updated {data.as_of_date} · Auto-synced twice daily (9:00 AM &amp; 6:00 PM ET)
+        Last Updated {data.as_of_date} · Auto-synced twice daily (9:00 AM &amp;
+        6:00 PM ET)
       </div>
     </div>
   );
