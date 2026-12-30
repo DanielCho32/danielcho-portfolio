@@ -29,12 +29,20 @@ interface RosterPlayer {
   dk_ast: DkLine | null;
 }
 
+interface TeamInjury {
+  id?: number;
+  name: string;
+  status: string;
+  reason?: string;
+}
+
 interface TeamSnapshot {
   tricode: string;
   name: string;
   pace: number;
   def_rtg?: number;
   inactive_ids?: number[];
+  injuries?: TeamInjury[];
   roster: RosterPlayer[];
 }
 
@@ -161,6 +169,14 @@ function shortPlayerName(fullName: string): string {
     return `${parts[parts.length - 2]} ${parts[parts.length - 1]}`;
   }
   return parts[parts.length - 1] ?? fullName;
+}
+
+function initialLastName(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/);
+  if (parts.length <= 1) return fullName;
+  const firstInitial = parts[0][0];
+  const rest = parts.slice(1).join(" ");
+  return `${firstInitial}. ${rest}`;
 }
 
 function decimalToAmerican(dec: number): string {
@@ -1277,9 +1293,9 @@ export function NbaBettingDemo() {
                             title={`Inspect ${bet.matchup ?? bet.team} in Lineup Sandbox`}
                             className="cursor-pointer transition-colors hover:bg-[var(--bg-subtle)]"
                           >
-                            <td className="px-2.5 py-1.5 font-sans">
+                            <td className="px-2.5 py-1.5 font-sans whitespace-nowrap">
                               <span className="font-medium text-[var(--ink)]">
-                                {bet.player}
+                                {initialLastName(bet.player)}
                               </span>{" "}
                               <span className="font-mono-clean text-[10px] text-[var(--ink-muted)]">
                                 ({bet.team})
@@ -1445,6 +1461,21 @@ export function NbaBettingDemo() {
                 Click any starter to rule them out and watch their minutes,
                 points, and assists redistribute across the remaining roster.
               </p>
+
+              {team.injuries && team.injuries.length > 0 && (
+                <div className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+                  <strong className="font-medium">Injury report:</strong>{" "}
+                  {team.injuries
+                    .slice(0, 4)
+                    .map(
+                      (inj) =>
+                        `${initialLastName(inj.name)} (${inj.status}${
+                          inj.reason ? ` — ${inj.reason}` : ""
+                        })`
+                    )
+                    .join(" · ")}
+                </div>
+              )}
 
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 {team.roster
