@@ -659,7 +659,12 @@ export function NbaBettingDemo() {
   const [modelId, setModelId] = useState(
     STATIC_SNAPSHOT.available_models[0]?.id ?? "v2.1_ensemble"
   );
-  const [outIds, setOutIds] = useState<number[]>([]);
+  const [outIds, setOutIds] = useState<number[]>(() => {
+    const initial =
+      STATIC_SNAPSHOT.teams.find((t) => t.tricode === "HOU") ??
+      STATIC_SNAPSHOT.teams[0];
+    return initial?.inactive_ids ?? [];
+  });
   const [showGlossary, setShowGlossary] = useState(false);
 
   const countdown = useNextUpdateCountdown();
@@ -925,8 +930,9 @@ export function NbaBettingDemo() {
                 Automated Twice Daily
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
-                Refreshes NBA box scores, pulls DraftKings lines at 6:00 PM ET,
-                and grades every pick at 9:00 AM ET with zero manual cherry-picking.
+                Refreshes box scores, archives full DraftKings prop slates at
+                6:00 PM ET for historical backtesting, and grades picks at 9:00
+                AM ET.
               </p>
             </div>
             <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
@@ -1372,13 +1378,18 @@ export function NbaBettingDemo() {
                     aria-label="Select NBA team"
                     value={team.tricode}
                     onChange={(e) => {
-                      const nextTeam = e.target.value;
-                      setTeamCode(nextTeam);
-                      if (nextTeam === oppCode) {
-                        const alt = data.teams.find((t) => t.tricode !== nextTeam);
+                      const nextTeamCode = e.target.value;
+                      setTeamCode(nextTeamCode);
+                      if (nextTeamCode === oppCode) {
+                        const alt = data.teams.find(
+                          (t) => t.tricode !== nextTeamCode
+                        );
                         if (alt) setOppCode(alt.tricode);
                       }
-                      setOutIds([]);
+                      const nextTeamObj = data.teams.find(
+                        (t) => t.tricode === nextTeamCode
+                      );
+                      setOutIds(nextTeamObj?.inactive_ids ?? []);
                     }}
                     className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--ink)] outline-none focus:border-[var(--accent)]"
                   >
@@ -1465,7 +1476,14 @@ export function NbaBettingDemo() {
               {team.injuries && team.injuries.length > 0 && (
                 <div className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800 dark:text-amber-300">
                   <strong className="font-medium">Injury report:</strong>{" "}
-                  {team.injuries
+                  {[...team.injuries]
+                    .sort((a, b) =>
+                      a.status === "Out" && b.status !== "Out"
+                        ? -1
+                        : b.status === "Out" && a.status !== "Out"
+                          ? 1
+                          : 0
+                    )
                     .slice(0, 4)
                     .map(
                       (inj) =>
@@ -1479,7 +1497,10 @@ export function NbaBettingDemo() {
 
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 {team.roster
-                  .filter((p) => p.starter)
+                  .filter(
+                    (p) =>
+                      p.starter || (team.inactive_ids ?? []).includes(p.id)
+                  )
                   .map((p) => {
                     const isOut = outIds.includes(p.id);
                     return (
@@ -1503,7 +1524,7 @@ export function NbaBettingDemo() {
                     onClick={() => setOutIds([])}
                     className="ml-auto cursor-pointer text-[11px] font-medium text-[var(--accent)] hover:underline"
                   >
-                    Reset
+                    Reset all healthy
                   </button>
                 )}
               </div>
@@ -1525,10 +1546,19 @@ export function NbaBettingDemo() {
                     {projections.map((p) => {
                       const dk = p.dk_pts;
                       const diff = dk ? p.projPts - dk.line : null;
+                      const injMatch = team.injuries?.find(
+                        (inj) =>
+                          inj.name.toLowerCase() === p.name.toLowerCase()
+                      );
                       return (
-                        <tr key={p.id} className={p.isOut ? "opacity-40" : ""}>
+                        <tr key={p.id} className={p.isOut ? "opacity-55" : ""}>
                           <td className="px-2.5 py-1.5 font-sans font-medium text-[var(--ink)]">
-                            {p.name}
+                            <span>{p.name}</span>
+                            {p.isOut && injMatch?.reason && (
+                              <span className="ml-1.5 font-mono-clean text-[10px] font-normal text-amber-600 dark:text-amber-400">
+                                ({injMatch.reason})
+                              </span>
+                            )}
                           </td>
                           <td className="px-2 py-1.5 text-right whitespace-nowrap text-[var(--ink)]">
                             {p.projMin.toFixed(1)}
