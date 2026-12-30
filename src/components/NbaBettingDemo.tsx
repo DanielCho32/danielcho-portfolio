@@ -1134,10 +1134,11 @@ export function NbaBettingDemo() {
             <strong className="text-[var(--ink)]">What this does:</strong>{" "}
             Predicts how many points and assists NBA players will score tonight
             and compares those forecasts against real DraftKings betting lines.
-            Whenever the model spots a meaningful edge—where its projected
-            probability beats the sportsbook&apos;s odds—it automatically logs a
-            pre-tip paper bet. DraftKings builds a ~4.5% house edge into every
-            line, so randomly guessing Over/Under averages −4.5% ROI.
+            Whenever the model spots a meaningful edge (4%–18% expected value),
+            where its projected probability beats the sportsbook&apos;s odds, it
+            automatically logs a pre-game paper bet. DraftKings builds a ~4.5%
+            house edge into every line, so randomly guessing Over/Under averages
+            −4.5% ROI.
           </p>
 
           {/* Headline KPI strip */}
@@ -1220,9 +1221,9 @@ export function NbaBettingDemo() {
           {/* CTA into Interactive mode */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
             <span className="max-w-md text-xs leading-relaxed text-[var(--ink-muted)]">
-              Test the tool yourself—see how ruling a player out shifts the rest
-              of the team&apos;s expected stats, inspect live picks, and check
-              tonight&apos;s points and assists projections.
+              Test the tool yourself: see how ruling a player out shifts the
+              rest of the team&apos;s expected stats, inspect live picks, and
+              check tonight&apos;s points and assists projections.
             </span>
             <button
               type="button"
