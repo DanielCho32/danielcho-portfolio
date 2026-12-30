@@ -127,20 +127,6 @@ export const portfolio = {
 
   projects: [
     {
-      title: "Options Pricing Calculator",
-      summary:
-        "Built a Black-Scholes and Cox-Ross-Rubinstein (CRR) binomial pricing engine for European and American options, including analytical Greeks, early-exercise boundary analysis, and an interactive Streamlit dashboard with volatility surface heatmaps.",
-      highlights: [
-        "Compares closed-form Black-Scholes against multi-step CRR binomial trees to inspect convergence error as N increases.",
-        "Computes full Greeks (Delta, Gamma, Vega, Theta, Rho), American early-exercise premia, and strike-by-expiry implied volatility surfaces.",
-      ],
-      category: "Finance",
-      demo: "options",
-      year: "2026",
-      stack: ["Python", "Streamlit", "NumPy", "SciPy", "Matplotlib"],
-      githubUrl: "https://github.com/DanielCho32/option_calc",
-    },
-    {
       title: "NBA Prop Engine",
       summary:
         "End-to-end lineup-aware NBA Points & Assists pricing engine trained on 5 seasons of strictly point-in-time data (zero look-ahead leakage). Combines a stint-derived 240-minute allocator, split-half-calibrated Empirical Bayes shrinkage, and a 3-tier MLflow ladder (EB Ridge, LightGBM Poisson, and a differentiable PyTorch structural equation).",
@@ -153,6 +139,20 @@ export const portfolio = {
       year: "2026",
       stack: ["Python", "PyTorch", "LightGBM", "MLflow", "SciPy", "FastAPI"],
       githubUrl: "https://github.com/DanielCho32/NBA-Prop-Engine",
+    },
+    {
+      title: "Options Pricing Calculator",
+      summary:
+        "Built a Black-Scholes and Cox-Ross-Rubinstein (CRR) binomial pricing engine for European and American options, including analytical Greeks, early-exercise boundary analysis, and an interactive Streamlit dashboard with volatility surface heatmaps.",
+      highlights: [
+        "Compares closed-form Black-Scholes against multi-step CRR binomial trees to inspect convergence error as N increases.",
+        "Computes full Greeks (Delta, Gamma, Vega, Theta, Rho), American early-exercise premia, and strike-by-expiry implied volatility surfaces.",
+      ],
+      category: "Finance",
+      demo: "options",
+      year: "2026",
+      stack: ["Python", "Streamlit", "NumPy", "SciPy", "Matplotlib"],
+      githubUrl: "https://github.com/DanielCho32/option_calc",
     },
   ] as Project[],
 

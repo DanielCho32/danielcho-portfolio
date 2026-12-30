@@ -1,8 +1,8 @@
-import { ArrowUpRight, MapPin } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
 import { portfolio } from "@/data/portfolio";
 import { Navbar } from "@/components/Navbar";
 import { ResumeSection } from "@/components/ResumeSection";
-import { ProjectsSection } from "@/components/ProjectsSection";
 import { AboutGallerySection } from "@/components/AboutGallerySection";
 import { ContactSection } from "@/components/ContactSection";
 
@@ -58,7 +58,67 @@ export default function HomePage() {
         </section>
 
         <ResumeSection />
-        <ProjectsSection />
+
+        {/* Featured Projects Preview -> Dedicated /projects page */}
+        <section
+          id="projects"
+          className="scroll-mt-16 border-t border-[var(--border)] py-14"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+                Projects
+              </h2>
+              <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                Interactive demos and technical breakdowns live on the dedicated
+                projects page.
+              </p>
+            </div>
+            <Link
+              href="/projects"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[var(--ink)] px-3.5 py-2 text-xs font-medium text-[var(--bg)] transition-opacity hover:opacity-90"
+            >
+              Open Projects &amp; Demos
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            {portfolio.projects.map((project) => (
+              <Link
+                key={project.title}
+                href="/projects"
+                className="group flex flex-col justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--accent)]"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs text-[var(--ink-faint)]">
+                    <span className="font-medium uppercase tracking-wider">
+                      {project.category}
+                    </span>
+                    <span className="font-mono-clean">{project.year}</span>
+                  </div>
+                  <h3 className="mt-1.5 text-base font-semibold text-[var(--ink)] group-hover:text-[var(--accent)]">
+                    {project.title}
+                  </h3>
+                  <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[var(--ink-muted)]">
+                    {project.summary}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3 text-xs">
+                  <span className="font-mono-clean text-[var(--ink-faint)]">
+                    {project.stack.slice(0, 4).join(" · ")}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-medium text-[var(--accent)]">
+                    Interactive demo
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+
         <AboutGallerySection />
         <ContactSection />
       </main>

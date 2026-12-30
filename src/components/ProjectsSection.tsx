@@ -3,28 +3,34 @@ import { portfolio } from "@/data/portfolio";
 import { OptionsDemo } from "./OptionsDemo";
 import { NbaBettingDemo } from "./NbaBettingDemo";
 
-export function ProjectsSection() {
+export function ProjectsSection({ hideHeader = false }: { hideHeader?: boolean }) {
   return (
     <section
       id="projects"
-      className="scroll-mt-16 border-t border-[var(--border)] py-14"
+      className={
+        hideHeader
+          ? "py-8 pb-16"
+          : "scroll-mt-16 border-t border-[var(--border)] py-14"
+      }
     >
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
-          Projects
-        </h2>
-        <a
-          href={portfolio.contact.github}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
-        >
-          More on GitHub
-          <ArrowUpRight className="h-3.5 w-3.5" />
-        </a>
-      </div>
+      {!hideHeader && (
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+            Projects
+          </h2>
+          <a
+            href={portfolio.contact.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
+          >
+            More on GitHub
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </a>
+        </div>
+      )}
 
-      <div className="mt-7 space-y-8">
+      <div className={hideHeader ? "space-y-8" : "mt-7 space-y-8"}>
         {portfolio.projects.map((project) => (
           <article
             key={project.title}
