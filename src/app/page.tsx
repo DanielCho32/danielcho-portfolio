@@ -100,8 +100,8 @@ export default function HomePage() {
                   <h3 className="mt-1.5 text-base font-semibold text-[var(--ink)] group-hover:text-[var(--accent)]">
                     {project.title}
                   </h3>
-                  <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[var(--ink-muted)]">
-                    {project.summary}
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">
+                    {project.shortSummary}
                   </p>
                 </div>
 

@@ -1,7 +1,16 @@
+export interface ProjectWriteup {
+  intro: string;
+  pipelineTitle: string;
+  pipeline: string;
+  resultsTitle: string;
+  results: string;
+}
+
 export interface Project {
   title: string;
-  summary: string;
-  highlights?: string[];
+  shortSummary: string;
+  summary: ProjectWriteup;
+  technical: ProjectWriteup;
   category: "Finance" | "Data & ML";
   demo?: "options" | "nba";
   year: string;
@@ -128,12 +137,28 @@ export const portfolio = {
   projects: [
     {
       title: "NBA Prop Engine",
-      summary:
-        "End-to-end lineup-aware NBA Points & Assists pricing engine trained on 5 seasons of strictly point-in-time data (zero look-ahead leakage). Combines a stint-derived 240-minute allocator, split-half-calibrated Empirical Bayes shrinkage, and a 3-tier MLflow ladder (EB Ridge, LightGBM Poisson, and a differentiable PyTorch structural equation).",
-      highlights: [
-        "41 strictly point-in-time PPG/APG inputs including custom basketball factors: weighted vacated minutes, Shooting Luck L5 (Actual PTS − xPTS recency trap), spacing gravity proxy, teammate weighted gravity, self-creation index, playmaking load, teammate catch-and-shoot eFG%, opponent rim deterrence, foul-trouble exposure, and altitude/schedule fatigue.",
-        "Benchmarked on 2026–27 holdout (n = 9,552): 4.479 PTS MAE / 1.319 AST MAE with exact 240.0-min team conservation and live pre-tip DraftKings paper trading.",
-      ],
+      shortSummary:
+        "A lineup-aware forecasting engine that predicts NBA player points and assists and tracks live pre-game paper bets against DraftKings lines.",
+      summary: {
+        intro:
+          "I follow the NBA closely and wanted to see if a disciplined statistical model could beat sportsbook player props over time. Standard averages miss how much a single injury reshapes a team's rotation, and they overreact to lucky 5-game shooting streaks—so I built an engine to price points and assists from the ground up.",
+        pipelineTitle: "Dataset and pipeline",
+        pipeline:
+          "The pipeline pulls five seasons of NBA game logs (115,000+ player-games) and builds 41 pre-game features using only information available before tip-off. When a starter is ruled out, it redistributes the team's 240 total minutes to their real positional backups based on historical lineup stints, then compares predicted probabilities against live DraftKings lines twice a day.",
+        resultsTitle: "Development results",
+        results:
+          "On 9,552 unseen 2026–27 games, the current ensemble averages 4.48 points error and 1.32 assists error, outperforming both linear baselines and DraftKings' implied probability calibration on live paper bets. This project is ongoing—I'm actively monitoring daily paper-bet performance and archiving full DraftKings prop slates to backtest future model versions.",
+      },
+      technical: {
+        intro:
+          "An end-to-end lineup-aware distributional pricing engine for single-game NBA Points and Assists, trained strictly point-in-time (game_date < t) to eliminate look-ahead leakage and evaluated against real pre-tip DraftKings closing lines.",
+        pipelineTitle: "Dataset and pipeline",
+        pipeline:
+          "Ingests 5 seasons of NBA box scores, GameRotation 10-man stints, and live ESPN injury feeds. Stage A computes 41 features including split-half-calibrated Empirical Bayes shrinkage (separating sticky role volume like min r = 0.978 from noisy 3P% r = 0.261), Shooting Luck L5 (Actual PTS − xPTS), spacing gravity, rim deterrence, and fatigue. Stage B enforces exact 240.0-minute team conservation via a stint-derived replacement matrix W. Stage C trains a 3-tier MLflow ladder: EB Ridge, Poisson LightGBM, and a differentiable PyTorch structural equation with masked-softmax usage/assist conservation and Negative Binomial NLL.",
+        resultsTitle: "Development results",
+        results:
+          "On the 2026–27 holdout (n = 9,552), the Tier 3+2 ensemble reaches 4.479 PTS MAE / 1.319 AST MAE and 3.168 / 0.893 CRPS, while Stage B cuts minute MAE by 10.3% vs. the EB baseline (4.885 vs. 5.462, MaxSumErr = 0.00). Live automated paper trading runs twice daily with 4%–18% EV guardrails and Quarter-Kelly sizing (2.0u cap), and remains actively monitored as new model versions are iterated.",
+      },
       category: "Data & ML",
       demo: "nba",
       year: "2026",
@@ -142,12 +167,28 @@ export const portfolio = {
     },
     {
       title: "Options Pricing Calculator",
-      summary:
-        "Built a Black-Scholes and Cox-Ross-Rubinstein (CRR) binomial pricing engine for European and American options, including analytical Greeks, early-exercise boundary analysis, and an interactive Streamlit dashboard with volatility surface heatmaps.",
-      highlights: [
-        "Compares closed-form Black-Scholes against multi-step CRR binomial trees to inspect convergence error as N increases.",
-        "Computes full Greeks (Delta, Gamma, Vega, Theta, Rho), American early-exercise premia, and strike-by-expiry implied volatility surfaces.",
-      ],
+      shortSummary:
+        "An interactive pricing tool comparing Black-Scholes and binomial models for European and American options, with live Greeks and volatility surfaces.",
+      summary: {
+        intro:
+          "I built this calculator to turn textbook derivatives pricing into something visual and interactive. Instead of plugging numbers into a single formula, it lets you compare how closed-form pricing and step-by-step tree models behave as market inputs move.",
+        pipelineTitle: "Model and interface",
+        pipeline:
+          "Implements both the Black-Scholes formula for European options and a multi-step Cox-Ross-Rubinstein (CRR) binomial tree for European and American contracts. You can adjust spot price, strike, time to expiry, volatility, interest rate, and tree steps to watch prices, sensitivities (Greeks), and early-exercise thresholds update live.",
+        resultsTitle: "Development results",
+        results:
+          "Deployed as an interactive Streamlit app in Python and mirrored here in TypeScript so you can inspect CRR convergence against Black-Scholes, find where early exercise becomes optimal on American puts, and explore a strike-by-expiry implied volatility surface.",
+      },
+      technical: {
+        intro:
+          "A quantitative options pricing and sensitivity tool built in Python (NumPy, SciPy, Matplotlib, Streamlit) to compare analytical Black-Scholes valuations against discrete-time Cox-Ross-Rubinstein (CRR) binomial lattices.",
+        pipelineTitle: "Model and interface",
+        pipeline:
+          "Computes closed-form European call/put prices and all five first- and second-order analytical Greeks (Delta, Gamma, Vega, Theta, Rho), alongside backward-induction CRR trees supporting both European and American early-exercise constraints. Solves the critical American put early-exercise boundary S* via bisection and renders dynamic implied volatility smile/term-structure heatmaps.",
+        resultsTitle: "Development results",
+        results:
+          "Demonstrates O(1/N) oscillatory convergence of CRR European prices toward Black-Scholes as step count N increases from 5 to 200, quantifies the exact American early-exercise premium, and provides local repricing Delta across strike and maturity.",
+      },
       category: "Finance",
       demo: "options",
       year: "2026",
