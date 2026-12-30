@@ -891,26 +891,50 @@ export function NbaBettingDemo() {
     });
   };
 
+  const baseInactiveSet = useMemo(
+    () => new Set(team?.inactive_ids ?? []),
+    [team]
+  );
+
+  const hasCustomLineup = useMemo(() => {
+    if (!team) return false;
+    if (outIds.length !== baseInactiveSet.size) return true;
+    return outIds.some((id) => !baseInactiveSet.has(id));
+  }, [team, outIds, baseInactiveSet]);
+
   const projections = useMemo(() => {
     if (!team) return [];
     const outSet = new Set(outIds);
     const active = team.roster.filter((p) => !outSet.has(p.id));
-    const ruledOut = team.roster.filter((p) => outSet.has(p.id));
-    const missingUsage = ruledOut.reduce((acc, p) => acc + p.usage, 0);
+
+    // Only redistribute the DELTA relative to the snapshot's baseline inactive_ids
+    // (players already in baseInactiveSet are ALREADY excluded from the 240.0 baseline sum!)
+    const newlyOut = team.roster.filter(
+      (p) => outSet.has(p.id) && !baseInactiveSet.has(p.id)
+    );
+    const newlyIn = team.roster.filter(
+      (p) => !outSet.has(p.id) && baseInactiveSet.has(p.id)
+    );
+
+    const netMissingUsage =
+      newlyOut.reduce((acc, p) => acc + p.usage, 0) -
+      newlyIn.reduce((acc, p) => acc + p.usage, 0);
 
     const mins = new Map<number, number>();
     for (const p of team.roster) {
       mins.set(p.id, outSet.has(p.id) ? 0 : p.base_min);
     }
 
-    // Step 1: Distribute each ruled-out player's minutes using Stage B stint-derived replacement_weights
-    // (falling back to role weights 1.0 starter / 1.35 bench when weights are missing)
     const CAP = 42.0;
-    for (const outP of ruledOut) {
+
+    // 1a. Add minutes freed by newly ruled-out players via their Stage B replacement_weights
+    for (const outP of newlyOut) {
       const freed = outP.base_min;
       if (freed <= 0 || active.length === 0) continue;
 
-      const rawWeights = active.map((p) => outP.replacement_weights?.[String(p.id)] ?? 0);
+      const rawWeights = active.map(
+        (p) => outP.replacement_weights?.[String(p.id)] ?? 0
+      );
       const stintSum = rawWeights.reduce((a, b) => a + b, 0);
       const weights =
         stintSum > 1e-6
@@ -924,27 +948,59 @@ export function NbaBettingDemo() {
       }
     }
 
-    // Step 2: Water-filling pass to enforce 42.0-min cap while conserving exact 240.0 team minutes
+    // 1b. Subtract minutes absorbed by previously-injured players toggled back IN
+    for (const inP of newlyIn) {
+      const taken = inP.base_min;
+      const others = active.filter((p) => p.id !== inP.id);
+      if (taken <= 0 || others.length === 0) continue;
+
+      const rawWeights = others.map(
+        (p) => inP.replacement_weights?.[String(p.id)] ?? 0
+      );
+      const stintSum = rawWeights.reduce((a, b) => a + b, 0);
+      const weights =
+        stintSum > 1e-6
+          ? rawWeights
+          : others.map((p) => Math.max(1, mins.get(p.id) ?? p.base_min));
+      const wSum = weights.reduce((a, b) => a + b, 0);
+
+      for (let i = 0; i < others.length; i++) {
+        const p = others[i];
+        mins.set(
+          p.id,
+          Math.max(0, (mins.get(p.id) ?? 0) - (taken * weights[i]) / wSum)
+        );
+      }
+    }
+
+    // 2. Water-filling pass to enforce [0, 42.0] bounds while conserving exact 240.0 team minutes
     for (let iter = 0; iter < 6; iter++) {
-      let overflow = 0;
       for (const p of active) {
         const curr = mins.get(p.id) ?? 0;
-        if (curr > CAP) {
-          overflow += curr - CAP;
-          mins.set(p.id, CAP);
-        }
+        if (curr > CAP) mins.set(p.id, CAP);
+        if (curr < 0) mins.set(p.id, 0);
       }
       const totalNow = active.reduce((acc, p) => acc + (mins.get(p.id) ?? 0), 0);
       const remaining = 240.0 - totalNow;
-      if (Math.abs(remaining) <= 0.01 && overflow <= 0.01) break;
+      if (Math.abs(remaining) <= 0.05) break;
 
-      const eligible = active.filter((p) => (mins.get(p.id) ?? 0) < CAP - 0.01);
+      const eligible =
+        remaining > 0
+          ? active.filter((p) => (mins.get(p.id) ?? 0) < CAP - 0.01)
+          : active.filter((p) => (mins.get(p.id) ?? 0) > 1.0);
       if (eligible.length === 0) break;
-      const weightSum = eligible.reduce((acc, p) => acc + (p.starter ? 1.0 : 1.35), 0);
+
+      const weightSum = eligible.reduce(
+        (acc, p) => acc + (p.starter ? 1.0 : 1.35),
+        0
+      );
       for (const p of eligible) {
         const curr = mins.get(p.id) ?? 0;
         const w = p.starter ? 1.0 : 1.35;
-        mins.set(p.id, Math.min(CAP, curr + (remaining * w) / weightSum));
+        mins.set(
+          p.id,
+          Math.max(0, Math.min(CAP, curr + (remaining * w) / weightSum))
+        );
       }
     }
 
@@ -956,10 +1012,11 @@ export function NbaBettingDemo() {
       const basePred: ModelProjection =
         p.models[modelId] ?? p.models["v2.1_ensemble"] ?? { pts: 0, ast: 0 };
       const minRatio = p.base_min > 0 ? projMin / p.base_min : 0;
-      const usageBoost =
+      const rawUsageBoost =
         isOut || activeUsageSum <= 0
           ? 1
-          : 1 + missingUsage * (p.usage / activeUsageSum) * 0.5;
+          : 1 + netMissingUsage * (p.usage / activeUsageSum) * 0.5;
+      const usageBoost = Math.max(0.75, Math.min(1.25, rawUsageBoost));
 
       const healthyPts = basePred.pts * matchupContext.mult;
       const healthyAst = basePred.ast * matchupContext.mult;
@@ -971,7 +1028,7 @@ export function NbaBettingDemo() {
       const deltaPts = isOut ? 0 : projPts - healthyPts;
       const deltaAst = isOut ? 0 : projAst - healthyAst;
 
-      // Use true Negative Binomial 50/50 median (fair_line_pts), scaled proportionally by projPts / basePred.pts
+      // True Negative Binomial 50/50 median (fair_line_pts), scaled proportionally by projPts / basePred.pts
       const fairPtsLine = isOut
         ? 0
         : basePred.fair_line_pts != null && basePred.pts > 0
@@ -982,7 +1039,7 @@ export function NbaBettingDemo() {
         ...p,
         isOut,
         projMin,
-        deltaMin: projMin - p.base_min,
+        deltaMin: isOut ? 0 : projMin - p.base_min,
         projPts,
         deltaPts,
         projAst,
@@ -990,7 +1047,7 @@ export function NbaBettingDemo() {
         fairPtsLine,
       };
     });
-  }, [team, outIds, modelId, matchupContext.mult]);
+  }, [team, outIds, baseInactiveSet, modelId, matchupContext.mult]);
 
   const modelLadderRows = useMemo(() => {
     const order = [
@@ -1762,6 +1819,22 @@ export function NbaBettingDemo() {
                       const injMatch = rotationInjuries.list.find(
                         (inj) => inj.playerId === p.id
                       );
+                      const formatDelta = (val: number) => {
+                        const rounded = Math.abs(val) < 0.05 ? 0 : val;
+                        const color =
+                          rounded > 0
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : rounded < 0
+                              ? "text-rose-600 dark:text-rose-400"
+                              : "text-[var(--ink-faint)]";
+                        const prefix = rounded >= 0 ? "+" : "";
+                        return (
+                          <span className={`ml-1.5 inline-block w-9 text-left text-[10px] font-normal ${color}`}>
+                            {prefix}
+                            {rounded.toFixed(1)}
+                          </span>
+                        );
+                      };
                       return (
                         <tr key={p.id} className={p.isOut ? "opacity-55" : ""}>
                           <td className="px-2.5 py-1.5 font-sans font-medium text-[var(--ink)]">
@@ -1774,11 +1847,7 @@ export function NbaBettingDemo() {
                           </td>
                           <td className="px-2 py-1.5 text-right whitespace-nowrap text-[var(--ink)]">
                             {p.projMin.toFixed(1)}
-                            {p.deltaMin > 0.15 && (
-                              <span className="ml-1 text-[10px] text-emerald-600 dark:text-emerald-400">
-                                +{p.deltaMin.toFixed(1)}
-                              </span>
-                            )}
+                            {hasCustomLineup && !p.isOut && formatDelta(p.deltaMin)}
                           </td>
                           <td className="px-2 py-1.5 text-right whitespace-nowrap font-medium text-[var(--ink)]">
                             {p.isOut ? (
@@ -1786,11 +1855,7 @@ export function NbaBettingDemo() {
                             ) : (
                               <>
                                 {p.projPts.toFixed(1)}
-                                {p.deltaPts > 0.15 && (
-                                  <span className="ml-1 text-[10px] font-normal text-emerald-600 dark:text-emerald-400">
-                                    +{p.deltaPts.toFixed(1)}
-                                  </span>
-                                )}
+                                {hasCustomLineup && formatDelta(p.deltaPts)}
                               </>
                             )}
                           </td>
@@ -1800,18 +1865,14 @@ export function NbaBettingDemo() {
                             ) : (
                               <>
                                 {p.projAst.toFixed(1)}
-                                {p.deltaAst > 0.15 && (
-                                  <span className="ml-1 text-[10px] text-emerald-600 dark:text-emerald-400">
-                                    +{p.deltaAst.toFixed(1)}
-                                  </span>
-                                )}
+                                {hasCustomLineup && formatDelta(p.deltaAst)}
                               </>
                             )}
                           </td>
                           <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
                             {p.isOut ? (
                               <span className="text-[var(--ink-faint)]">VOID</span>
-                            ) : outIds.length > 0 ? (
+                            ) : hasCustomLineup ? (
                               <span className="text-[var(--accent)]">
                                 Fair {p.fairPtsLine.toFixed(1)}
                               </span>
