@@ -36,7 +36,7 @@ export function ProjectsSection({ hideHeader = false }: { hideHeader?: boolean }
             key={project.title}
             className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6"
           >
-            <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-start">
+            <div className="grid gap-6 lg:grid-cols-[0.82fr_1.35fr] lg:items-start">
               {/* Left: Project write-up */}
               <div className="flex h-full flex-col justify-between">
                 <div>

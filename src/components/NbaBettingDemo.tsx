@@ -34,6 +34,7 @@ interface TeamSnapshot {
   name: string;
   pace: number;
   def_rtg?: number;
+  inactive_ids?: number[];
   roster: RosterPlayer[];
 }
 
@@ -67,6 +68,9 @@ interface RecentBet {
   model_id: string;
   player: string;
   team: string;
+  opponent?: string | null;
+  venue?: "home" | "away" | null;
+  matchup?: string | null;
   stat: string;
   side: string;
   line: number;
@@ -925,7 +929,7 @@ export function NbaBettingDemo() {
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
                 Every version (v1 → v2.0 → v2.1) stays logged on the chart so
-                you can see how fixing early mistakes turned −38u into +27u.
+                you can see how newer models improved over earlier ones.
               </p>
             </div>
           </div>
@@ -1245,27 +1249,45 @@ export function NbaBettingDemo() {
                           <tr
                             key={`${bet.game_date}-${bet.player}-${bet.stat}-${idx}`}
                             onClick={() => {
-                              if (data.teams.some((t) => t.tricode === bet.team)) {
+                              const targetTeam = data.teams.find(
+                                (t) => t.tricode === bet.team
+                              );
+                              if (targetTeam) {
                                 setTeamCode(bet.team);
-                                if (bet.team === oppCode) {
+                                if (
+                                  bet.opponent &&
+                                  data.teams.some(
+                                    (t) => t.tricode === bet.opponent
+                                  )
+                                ) {
+                                  setOppCode(bet.opponent);
+                                } else if (bet.team === oppCode) {
                                   const alt = data.teams.find(
                                     (t) => t.tricode !== bet.team
                                   );
                                   if (alt) setOppCode(alt.tricode);
                                 }
-                                setOutIds([]);
+                                if (bet.venue === "home" || bet.venue === "away") {
+                                  setVenue(bet.venue);
+                                }
+                                setOutIds(targetTeam.inactive_ids ?? []);
                                 setTab("sandbox");
                               }
                             }}
-                            title={`Inspect ${bet.team} in Lineup Sandbox`}
+                            title={`Inspect ${bet.matchup ?? bet.team} in Lineup Sandbox`}
                             className="cursor-pointer transition-colors hover:bg-[var(--bg-subtle)]"
                           >
                             <td className="px-2.5 py-1.5 font-sans">
                               <span className="font-medium text-[var(--ink)]">
                                 {bet.player}
+                              </span>{" "}
+                              <span className="font-mono-clean text-[10px] text-[var(--ink-muted)]">
+                                ({bet.team})
                               </span>
-                              <span className="ml-1.5 font-mono-clean text-[10px] text-[var(--ink-faint)]">
-                                {bet.team} · {formatShortDate(bet.game_date)}
+                              <span className="ml-2 font-mono-clean text-[10px] text-[var(--ink-faint)]">
+                                {bet.matchup
+                                  ? `${bet.matchup} · ${formatShortDate(bet.game_date)}`
+                                  : formatShortDate(bet.game_date)}
                               </span>
                             </td>
                             <td className="px-2 py-1.5 text-[var(--ink)]">
@@ -1294,10 +1316,28 @@ export function NbaBettingDemo() {
                       })}
                     </tbody>
                   </table>
-                  <p className="border-t border-[var(--border)] px-3 py-1.5 text-[10px] text-[var(--ink-faint)]">
-                    Model % = our predicted probability of hitting · DK % =
-                    DraftKings&apos; implied win probability from the odds.
-                  </p>
+                  <div className="space-y-1 border-t border-[var(--border)] px-3 py-2 text-[10px] leading-relaxed text-[var(--ink-faint)]">
+                    <p>
+                      <strong className="font-medium text-[var(--ink-muted)]">
+                        Model %
+                      </strong>{" "}
+                      = Our predicted probability of hitting ·{" "}
+                      <strong className="font-medium text-[var(--ink-muted)]">
+                        DK %
+                      </strong>{" "}
+                      = DraftKings&apos; implied win probability from the odds.
+                    </p>
+                    <p>
+                      <strong className="font-medium text-[var(--ink-muted)]">
+                        How picks are chosen:
+                      </strong>{" "}
+                      v2.1 only bets when Expected Value (EV) is between +4% and
+                      +18% (skipping low-edge noise below 4% and late-injury
+                      traps above 18%), strictly ≥5 min before tip-off, capped
+                      at 2.0u Quarter-Kelly. Showing the top 10 highest-EV picks
+                      from the latest slate (no hard cap on daily bets).
+                    </p>
+                  </div>
                 </div>
               ) : (
                 <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4 text-center text-xs text-[var(--ink-muted)]">

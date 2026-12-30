@@ -16,7 +16,7 @@ export default function ProjectsPage() {
     <div className="flex min-h-screen flex-col">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6">
         <section className="pt-12 pb-4 sm:pt-16">
           <Link
             href="/"
@@ -40,7 +40,7 @@ export default function ProjectsPage() {
       </main>
 
       <footer className="border-t border-[var(--border)]">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-6 text-xs text-[var(--ink-faint)]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 text-xs text-[var(--ink-faint)]">
           <p>
             © {new Date().getFullYear()} {portfolio.person.name}
           </p>

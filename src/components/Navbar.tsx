@@ -15,9 +15,15 @@ const navItems = [
 export function Navbar() {
   const pathname = usePathname();
 
+  const isProjects = pathname.startsWith("/projects");
+
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-sm">
-      <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-6">
+      <div
+        className={`mx-auto flex h-14 items-center justify-between px-6 ${
+          isProjects ? "max-w-6xl" : "max-w-4xl"
+        }`}
+      >
         <Link
           href="/"
           className="text-sm font-semibold tracking-tight text-[var(--ink)]"
