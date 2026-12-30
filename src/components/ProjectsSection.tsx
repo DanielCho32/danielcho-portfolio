@@ -6,18 +6,26 @@ import { portfolio, type Project } from "@/data/portfolio";
 import { OptionsDemo } from "./OptionsDemo";
 import { NbaBettingDemo } from "./NbaBettingDemo";
 
-function ProjectCard({ project }: { project: Project }) {
+function ProjectCard({
+  project,
+  topLevel,
+}: {
+  project: Project;
+  topLevel: boolean;
+}) {
   const [depth, setDepth] = useState<"summary" | "technical">("summary");
   const copy = depth === "summary" ? project.summary : project.technical;
+  const TitleTag = topLevel ? "h2" : "h3";
+  const SubTag = topLevel ? "h3" : "h4";
 
   return (
     <article
       id={project.id}
-      className="scroll-mt-20 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6"
+      className="scroll-mt-20 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6"
     >
       <div className="grid gap-7 lg:grid-cols-[0.84fr_1.35fr] lg:items-start">
         {/* Left: Structured write-up with Summary / Technical toggle */}
-        <div className="flex h-full flex-col justify-between">
+        <div className="flex h-full min-w-0 flex-col justify-between">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs">
@@ -30,11 +38,16 @@ function ProjectCard({ project }: { project: Project }) {
                 </span>
               </div>
 
-              <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] p-0.5 text-[11px]">
+              <div
+                role="group"
+                aria-label={`${project.title} write-up depth`}
+                className="inline-flex rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] p-0.5 text-xs"
+              >
                 <button
                   type="button"
+                  aria-pressed={depth === "summary"}
                   onClick={() => setDepth("summary")}
-                  className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+                  className={`min-h-[34px] cursor-pointer rounded px-2.5 py-1 font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
                     depth === "summary"
                       ? "bg-[var(--ink)] text-[var(--bg)]"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -44,8 +57,9 @@ function ProjectCard({ project }: { project: Project }) {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={depth === "technical"}
                   onClick={() => setDepth("technical")}
-                  className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+                  className={`min-h-[34px] cursor-pointer rounded px-2.5 py-1 font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
                     depth === "technical"
                       ? "bg-[var(--ink)] text-[var(--bg)]"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -56,29 +70,29 @@ function ProjectCard({ project }: { project: Project }) {
               </div>
             </div>
 
-            <h3 className="font-display mt-2 text-2xl font-medium tracking-[-0.015em] text-[var(--ink)]">
+            <TitleTag className="font-display mt-2.5 text-2xl font-medium tracking-[-0.015em] text-[var(--ink)]">
               {project.title}
-            </h3>
+            </TitleTag>
 
-            <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)]">
+            <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-[var(--ink-muted)]">
               {copy.intro}
             </p>
 
             <div className="mt-5 space-y-4">
               <div>
-                <h4 className="text-xs font-semibold tracking-tight text-[var(--ink)]">
+                <SubTag className="text-xs font-semibold tracking-tight text-[var(--ink)]">
                   {copy.pipelineTitle}
-                </h4>
-                <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-muted)]">
+                </SubTag>
+                <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-[var(--ink-muted)]">
                   {copy.pipeline}
                 </p>
               </div>
 
               <div>
-                <h4 className="text-xs font-semibold tracking-tight text-[var(--ink)]">
+                <SubTag className="text-xs font-semibold tracking-tight text-[var(--ink)]">
                   {copy.resultsTitle}
-                </h4>
-                <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-muted)]">
+                </SubTag>
+                <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-[var(--ink-muted)]">
                   {copy.results}
                 </p>
                 {copy.callout && (
@@ -101,10 +115,11 @@ function ProjectCard({ project }: { project: Project }) {
                   href={project.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-0.5 text-[var(--accent)] hover:underline"
+                  className="inline-flex min-h-[36px] items-center gap-0.5 text-[var(--accent)] hover:underline sm:min-h-0"
                 >
                   Code
-                  <ArrowUpRight className="h-3.5 w-3.5" />
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               )}
               {project.liveUrl && (
@@ -112,10 +127,11 @@ function ProjectCard({ project }: { project: Project }) {
                   href={project.liveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-0.5 text-[var(--accent)] hover:underline"
+                  className="inline-flex min-h-[36px] items-center gap-0.5 text-[var(--accent)] hover:underline sm:min-h-0"
                 >
                   Live App
-                  <ArrowUpRight className="h-3.5 w-3.5" />
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               )}
             </div>
@@ -123,7 +139,7 @@ function ProjectCard({ project }: { project: Project }) {
         </div>
 
         {/* Right: Live interactive demo */}
-        <div>
+        <div className="min-w-0">
           {project.demo === "options" && <OptionsDemo />}
           {project.demo === "nba" && <NbaBettingDemo />}
         </div>
@@ -138,13 +154,13 @@ export function ProjectsSection({ hideHeader = false }: { hideHeader?: boolean }
       id="projects"
       className={
         hideHeader
-          ? "py-8 pb-16"
+          ? "py-6 pb-16 sm:py-8"
           : "scroll-mt-16 border-t border-[var(--border)] py-14"
       }
     >
       {!hideHeader && (
         <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+          <h2 className="font-display text-2xl font-medium tracking-[-0.015em] text-[var(--ink)]">
             Projects
           </h2>
           <a
@@ -154,14 +170,19 @@ export function ProjectsSection({ hideHeader = false }: { hideHeader?: boolean }
             className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
           >
             More on GitHub
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
         </div>
       )}
 
       <div className={hideHeader ? "space-y-8" : "mt-7 space-y-8"}>
         {portfolio.projects.map((project) => (
-          <ProjectCard key={project.title} project={project} />
+          <ProjectCard
+            key={project.title}
+            project={project}
+            topLevel={hideHeader}
+          />
         ))}
       </div>
     </section>

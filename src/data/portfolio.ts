@@ -154,7 +154,8 @@ export const portfolio = {
         resultsTitle: "Development results",
         results:
           "On 9,552 unseen 2026–27 games, the current ensemble averages 4.48 points error and 1.32 assists error, outperforming both linear baselines and DraftKings' implied probability calibration on live paper bets. This project is ongoing, which means I'm actively monitoring daily paper-bet performance and archiving full DraftKings prop slates to backtest future iterations.",
-        callout: "Please see below for an overview of the project!",
+        callout:
+          "Explore the live overview and interactive model alongside this write-up.",
       },
       technical: {
         intro:
@@ -185,7 +186,7 @@ export const portfolio = {
           "Implements both the Black-Scholes formula for European options and a multi-step Cox-Ross-Rubinstein (CRR) binomial tree for European and American contracts. You can adjust spot price, strike, time to expiry, volatility, interest rate, and tree steps to watch prices, sensitivities (Greeks), and early-exercise thresholds update live.",
         resultsTitle: "Development results",
         results:
-          "Deployed as an interactive Streamlit app in Python and mirrored here in TypeScript so you can inspect CRR convergence against Black-Scholes, find where early exercise becomes optimal on American puts, and explore a strike-by-expiry implied volatility surface.",
+          "Built in Python (Streamlit) and mirrored here in TypeScript so you can inspect CRR convergence against Black-Scholes, find where early exercise becomes optimal on American puts, and explore a strike-by-expiry implied volatility surface.",
       },
       technical: {
         intro:

@@ -13,6 +13,10 @@
   --border: #e2dfd8;
   --accent: #8c4a1c;
   --accent-soft: #f5e6d8;
+  --blue: #25548a;
+  --blue-soft: #e6eef7;
+  --positive: #047857;
+  --negative: #b91c1c;
 }
 
 .dark {
@@ -25,6 +29,10 @@
   --border: #262522;
   --accent: #d48952;
   --accent-soft: #2b1d12;
+  --blue: #6aa1d6;
+  --blue-soft: #142233;
+  --positive: #5bb98c;
+  --negative: #e07a70;
 }
 
 @layer base {

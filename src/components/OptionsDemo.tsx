@@ -130,6 +130,28 @@ export function OptionsDemo() {
   const [ratePct, setRatePct] = useState(4.5);
   const [steps, setSteps] = useState(60);
 
+  const isModified =
+    type !== "put" ||
+    exercise !== "american" ||
+    spot !== 95 ||
+    strike !== 105 ||
+    dte !== 180 ||
+    volPct !== 26 ||
+    ratePct !== 4.5 ||
+    steps !== 60;
+
+  const resetDefaults = () => {
+    setType("put");
+    setExercise("american");
+    setSpot(95);
+    setStrike(105);
+    setDte(180);
+    setVolPct(26);
+    setRatePct(4.5);
+    setSteps(60);
+    setHoveredCell(null);
+  };
+
   const [hoveredCell, setHoveredCell] = useState<{
     strike: number;
     dte: number;
@@ -236,14 +258,20 @@ export function OptionsDemo() {
   }, [spot, volPct, type, r]);
 
   return (
-    <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
+    <div className="rounded-lg bg-[var(--bg-subtle)] p-4">
       {/* Top controls: View tabs + Call/Put + Euro/Amer */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-[11px]">
+        <div
+          role="tablist"
+          aria-label="Options pricing views"
+          className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === "convergence"}
             onClick={() => setTab("convergence")}
-            className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+            className={`min-h-[34px] cursor-pointer rounded px-2.5 py-1 font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
               tab === "convergence"
                 ? "bg-[var(--ink)] text-[var(--bg)]"
                 : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -253,8 +281,10 @@ export function OptionsDemo() {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === "surface"}
             onClick={() => setTab("surface")}
-            className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+            className={`min-h-[34px] cursor-pointer rounded px-2.5 py-1 font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
               tab === "surface"
                 ? "bg-[var(--ink)] text-[var(--bg)]"
                 : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -264,14 +294,19 @@ export function OptionsDemo() {
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-[11px]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div
+            role="group"
+            aria-label="Option type"
+            className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs"
+          >
             {(["call", "put"] as const).map((t) => (
               <button
                 key={t}
                 type="button"
+                aria-pressed={type === t}
                 onClick={() => setType(t)}
-                className={`cursor-pointer rounded px-2 py-0.5 font-medium capitalize transition-colors ${
+                className={`min-h-[34px] cursor-pointer rounded px-2.5 py-1 font-medium capitalize transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
                   type === t
                     ? "bg-[var(--ink)] text-[var(--bg)]"
                     : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -282,15 +317,20 @@ export function OptionsDemo() {
             ))}
           </div>
 
-          <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-[11px]">
+          <div
+            role="group"
+            aria-label="Exercise style"
+            className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs"
+          >
             {(["european", "american"] as const).map((ex) => (
               <button
                 key={ex}
                 type="button"
+                aria-pressed={exercise === ex}
                 onClick={() => setExercise(ex)}
-                className={`cursor-pointer rounded px-2 py-0.5 font-medium capitalize transition-colors ${
+                className={`min-h-[34px] cursor-pointer rounded px-2.5 py-1 font-medium capitalize transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
                   exercise === ex
-                    ? "bg-[var(--accent)] text-white"
+                    ? "bg-[var(--ink)] text-[var(--bg)]"
                     : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                 }`}
               >
@@ -298,48 +338,60 @@ export function OptionsDemo() {
               </button>
             ))}
           </div>
+
+          {isModified && (
+            <button
+              type="button"
+              onClick={resetDefaults}
+              className="min-h-[34px] cursor-pointer px-1.5 text-xs font-medium text-[var(--accent)] hover:underline sm:min-h-0"
+            >
+              Reset
+            </button>
+          )}
         </div>
       </div>
 
       {/* Model comparison strip */}
-      <div className="mt-3 grid grid-cols-3 gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2.5 text-center">
-        <div>
-          <p className="text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+      <div className="mt-3 grid grid-cols-3 divide-x divide-[var(--border)] rounded-md bg-[var(--surface)] py-2.5 text-center">
+        <div className="flex flex-col justify-between px-2">
+          <p className="text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
             Black-Scholes
           </p>
-          <p className="font-mono-clean mt-0.5 text-sm font-semibold text-[var(--accent)]">
+          <p className="font-mono-clean mt-1 text-sm font-semibold text-[var(--blue)] tabular-nums">
             ${pricing.bs.price.toFixed(4)}
           </p>
         </div>
-        <div>
-          <p className="text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+        <div className="flex flex-col justify-between px-2">
+          <p className="text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
             CRR ({exercise === "american" ? "Amer" : "Euro"}, N={steps})
           </p>
-          <p className="font-mono-clean mt-0.5 text-sm font-semibold text-[var(--ink)]">
+          <p className="font-mono-clean mt-1 text-sm font-semibold text-[var(--ink)] tabular-nums">
             ${pricing.crrSelected.toFixed(4)}
           </p>
         </div>
-        <div>
-          <p className="text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
-            |CRR − BS| Err
+        <div className="flex flex-col justify-between px-2">
+          <p className="text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
+            {exercise === "american" ? "Early Prem" : "|CRR − BS|"}
           </p>
-          <p className="font-mono-clean mt-0.5 text-sm font-semibold text-[var(--ink-muted)]">
-            ${pricing.err.toFixed(4)}
+          <p className="font-mono-clean mt-1 text-sm font-semibold text-[var(--accent)] tabular-nums">
+            {exercise === "american"
+              ? `+$${pricing.earlyPremium.toFixed(4)}`
+              : `$${pricing.err.toFixed(4)}`}
           </p>
         </div>
       </div>
 
       {/* Visualization: Convergence Plot OR Vol Surface Explorer */}
       {tab === "convergence" ? (
-        <div className="mt-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
-          <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--ink-faint)]">
-            <span>CRR Convergence to Black-Scholes (N = 5 → 200)</span>
-            <span className="inline-flex items-center gap-2">
+        <div className="mt-3 rounded-md bg-[var(--surface)] p-3">
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-xs text-[var(--ink-faint)]">
+            <span>European CRR Convergence to BS (N = 5 → 200)</span>
+            <span className="inline-flex items-center gap-2.5 text-[11px]">
               <span className="inline-flex items-center gap-1">
                 <span className="h-0.5 w-2.5 bg-[var(--accent)]" /> CRR
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-0.5 w-2.5 border-t border-dashed border-[var(--ink-faint)]" />{" "}
+                <span className="h-0.5 w-2.5 border-t border-dashed border-[var(--blue)]" />{" "}
                 BS
               </span>
             </span>
@@ -349,23 +401,23 @@ export function OptionsDemo() {
             viewBox={`0 0 ${convChart.W} ${convChart.H}`}
             className="h-28 w-full"
             role="img"
-            aria-label="CRR binomial convergence to Black-Scholes"
+            aria-label="European CRR binomial convergence to Black-Scholes"
           >
             <line
               x1={16}
               y1={convChart.bsY}
               x2={convChart.W - 16}
               y2={convChart.bsY}
-              stroke="var(--ink-faint)"
-              strokeWidth="1.2"
+              stroke="var(--blue)"
+              strokeWidth="1.3"
               strokeDasharray="3 3"
-              opacity="0.7"
+              opacity="0.85"
             />
             <path
               d={convChart.path}
               fill="none"
               stroke="var(--accent)"
-              strokeWidth="1.8"
+              strokeWidth="1.9"
             />
             <circle
               cx={convChart.selX}
@@ -378,19 +430,19 @@ export function OptionsDemo() {
           </svg>
         </div>
       ) : (
-        <div className="mt-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-[11px]">
+        <div className="mt-3 rounded-md bg-[var(--surface)] p-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs">
             <span className="text-[var(--ink-faint)]">
               Implied Vol Surface (Strike × DTE)
             </span>
-            <span className="font-mono-clean text-[10px] text-[var(--accent)]">
+            <span className="font-mono-clean text-[11px] text-[var(--blue)] tabular-nums">
               {hoveredCell
                 ? `K=$${hoveredCell.strike} · ${hoveredCell.dte}d · IV ${hoveredCell.iv.toFixed(1)}% · Δ ${hoveredCell.delta.toFixed(3)}`
-                : "Hover cell for IV & Δ"}
+                : "Tap or hover cell for IV & Δ"}
             </span>
           </div>
 
-          <div className="grid grid-cols-6 gap-1 text-center font-mono-clean text-[10px]">
+          <div className="grid grid-cols-6 gap-1 text-center font-mono-clean text-[11px] tabular-nums">
             <div className="text-[var(--ink-faint)]">DTE \ K</div>
             {surface.strikes.map((k) => (
               <div key={k} className="text-[var(--ink-faint)]">
@@ -407,16 +459,22 @@ export function OptionsDemo() {
                     surface.maxIv > surface.minIv
                       ? (cell.iv - surface.minIv) / (surface.maxIv - surface.minIv)
                       : 0.5;
+                  const isSelected =
+                    hoveredCell?.dte === cell.dte &&
+                    hoveredCell?.strike === cell.strike;
                   return (
                     <button
                       key={`${cell.dte}-${cell.strike}`}
                       type="button"
+                      onClick={() => setHoveredCell(cell)}
                       onMouseEnter={() => setHoveredCell(cell)}
                       onFocus={() => setHoveredCell(cell)}
                       style={{
-                        backgroundColor: `rgba(29, 78, 216, ${(0.08 + norm * 0.5).toFixed(2)})`,
+                        backgroundColor: `rgba(52, 108, 176, ${(0.12 + norm * 0.44).toFixed(2)})`,
                       }}
-                      className="cursor-pointer rounded py-1.5 font-medium text-[var(--ink)] transition-transform hover:scale-105"
+                      className={`min-h-[34px] cursor-pointer rounded py-1.5 font-medium text-[var(--ink)] transition-transform hover:scale-105 sm:min-h-0 ${
+                        isSelected ? "ring-1 ring-[var(--accent)]" : ""
+                      }`}
                     >
                       {cell.iv.toFixed(1)}%
                     </button>
@@ -429,34 +487,34 @@ export function OptionsDemo() {
       )}
 
       {/* Greeks strip */}
-      <div className="mt-3 grid grid-cols-5 gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] p-2 text-center">
+      <div className="mt-3 grid grid-cols-3 gap-2 rounded-md bg-[var(--surface)] p-2.5 text-center sm:grid-cols-5">
         <div>
-          <p className="text-[10px] uppercase text-[var(--ink-faint)]">Delta</p>
-          <p className="font-mono-clean mt-0.5 text-xs font-medium text-[var(--ink)]">
+          <p className="text-[11px] uppercase text-[var(--ink-faint)]">Delta</p>
+          <p className="font-mono-clean mt-0.5 text-xs font-medium text-[var(--ink)] tabular-nums">
             {pricing.bs.delta.toFixed(3)}
           </p>
         </div>
         <div>
-          <p className="text-[10px] uppercase text-[var(--ink-faint)]">Gamma</p>
-          <p className="font-mono-clean mt-0.5 text-xs font-medium text-[var(--ink)]">
+          <p className="text-[11px] uppercase text-[var(--ink-faint)]">Gamma</p>
+          <p className="font-mono-clean mt-0.5 text-xs font-medium text-[var(--ink)] tabular-nums">
             {pricing.bs.gamma.toFixed(4)}
           </p>
         </div>
         <div>
-          <p className="text-[10px] uppercase text-[var(--ink-faint)]">Vega</p>
-          <p className="font-mono-clean mt-0.5 text-xs font-medium text-[var(--ink)]">
+          <p className="text-[11px] uppercase text-[var(--ink-faint)]">Vega</p>
+          <p className="font-mono-clean mt-0.5 text-xs font-medium text-[var(--ink)] tabular-nums">
             {pricing.bs.vega.toFixed(3)}
           </p>
         </div>
         <div>
-          <p className="text-[10px] uppercase text-[var(--ink-faint)]">Theta/d</p>
-          <p className="font-mono-clean mt-0.5 text-xs font-medium text-[var(--ink)]">
+          <p className="text-[11px] uppercase text-[var(--ink-faint)]">Theta/d</p>
+          <p className="font-mono-clean mt-0.5 text-xs font-medium text-[var(--ink)] tabular-nums">
             {pricing.bs.theta.toFixed(3)}
           </p>
         </div>
         <div>
-          <p className="text-[10px] uppercase text-[var(--ink-faint)]">Rho</p>
-          <p className="font-mono-clean mt-0.5 text-xs font-medium text-[var(--ink)]">
+          <p className="text-[11px] uppercase text-[var(--ink-faint)]">Rho</p>
+          <p className="font-mono-clean mt-0.5 text-xs font-medium text-[var(--ink)] tabular-nums">
             {pricing.bs.rho.toFixed(3)}
           </p>
         </div>
@@ -464,10 +522,10 @@ export function OptionsDemo() {
 
       {/* Exercise Boundary Callout */}
       <div
-        className={`mt-2.5 rounded-md border px-3 py-2 text-[11px] ${
+        className={`mt-2.5 rounded-md px-3 py-2 text-xs leading-relaxed ${
           pricing.exerciseOptimalNow
-            ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
-            : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)]"
+            ? "bg-[var(--accent-soft)] text-[var(--ink)]"
+            : "bg-[var(--surface)] text-[var(--ink-muted)]"
         }`}
       >
         {exercise === "european" ? (
@@ -482,7 +540,7 @@ export function OptionsDemo() {
             Early exercise is never optimal without dividends (premium = $0.0000).
           </span>
         ) : (
-          <span>
+          <span className="tabular-nums">
             <strong className="font-medium text-[var(--ink)]">
               Early-exercise boundary S* ≈ ${pricing.putBoundary?.toFixed(2)}:
             </strong>{" "}
@@ -494,11 +552,11 @@ export function OptionsDemo() {
       </div>
 
       {/* Sliders */}
-      <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
-        <label className="block text-[11px]">
+      <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3">
+        <label className="block text-xs">
           <div className="flex justify-between text-[var(--ink-muted)]">
             <span>Spot</span>
-            <span className="font-mono-clean text-[var(--ink)]">${spot}</span>
+            <span className="font-mono-clean text-[var(--ink)] tabular-nums">${spot}</span>
           </div>
           <input
             type="range"
@@ -507,14 +565,14 @@ export function OptionsDemo() {
             step={1}
             value={spot}
             onChange={(e) => setSpot(Number(e.target.value))}
-            className="mt-0.5 w-full accent-[var(--accent)]"
+            className="mt-1 w-full accent-[var(--accent)]"
           />
         </label>
 
-        <label className="block text-[11px]">
+        <label className="block text-xs">
           <div className="flex justify-between text-[var(--ink-muted)]">
             <span>Strike</span>
-            <span className="font-mono-clean text-[var(--ink)]">${strike}</span>
+            <span className="font-mono-clean text-[var(--ink)] tabular-nums">${strike}</span>
           </div>
           <input
             type="range"
@@ -523,14 +581,14 @@ export function OptionsDemo() {
             step={1}
             value={strike}
             onChange={(e) => setStrike(Number(e.target.value))}
-            className="mt-0.5 w-full accent-[var(--accent)]"
+            className="mt-1 w-full accent-[var(--accent)]"
           />
         </label>
 
-        <label className="block text-[11px]">
+        <label className="block text-xs">
           <div className="flex justify-between text-[var(--ink-muted)]">
             <span>DTE</span>
-            <span className="font-mono-clean text-[var(--ink)]">{dte}d</span>
+            <span className="font-mono-clean text-[var(--ink)] tabular-nums">{dte}d</span>
           </div>
           <input
             type="range"
@@ -539,14 +597,14 @@ export function OptionsDemo() {
             step={1}
             value={dte}
             onChange={(e) => setDte(Number(e.target.value))}
-            className="mt-0.5 w-full accent-[var(--accent)]"
+            className="mt-1 w-full accent-[var(--accent)]"
           />
         </label>
 
-        <label className="block text-[11px]">
+        <label className="block text-xs">
           <div className="flex justify-between text-[var(--ink-muted)]">
             <span>IV (σ)</span>
-            <span className="font-mono-clean text-[var(--ink)]">{volPct}%</span>
+            <span className="font-mono-clean text-[var(--ink)] tabular-nums">{volPct}%</span>
           </div>
           <input
             type="range"
@@ -555,14 +613,14 @@ export function OptionsDemo() {
             step={1}
             value={volPct}
             onChange={(e) => setVolPct(Number(e.target.value))}
-            className="mt-0.5 w-full accent-[var(--accent)]"
+            className="mt-1 w-full accent-[var(--accent)]"
           />
         </label>
 
-        <label className="block text-[11px]">
+        <label className="block text-xs">
           <div className="flex justify-between text-[var(--ink-muted)]">
             <span>Rate (r)</span>
-            <span className="font-mono-clean text-[var(--ink)]">
+            <span className="font-mono-clean text-[var(--ink)] tabular-nums">
               {ratePct.toFixed(1)}%
             </span>
           </div>
@@ -573,14 +631,14 @@ export function OptionsDemo() {
             step={0.5}
             value={ratePct}
             onChange={(e) => setRatePct(Number(e.target.value))}
-            className="mt-0.5 w-full accent-[var(--accent)]"
+            className="mt-1 w-full accent-[var(--accent)]"
           />
         </label>
 
-        <label className="block text-[11px]">
+        <label className="block text-xs">
           <div className="flex justify-between text-[var(--ink-muted)]">
             <span>Steps (N)</span>
-            <span className="font-mono-clean text-[var(--ink)]">{steps}</span>
+            <span className="font-mono-clean text-[var(--ink)] tabular-nums">{steps}</span>
           </div>
           <input
             type="range"
@@ -589,7 +647,7 @@ export function OptionsDemo() {
             step={5}
             value={steps}
             onChange={(e) => setSteps(Number(e.target.value))}
-            className="mt-0.5 w-full accent-[var(--accent)]"
+            className="mt-1 w-full accent-[var(--accent)]"
           />
         </label>
       </div>

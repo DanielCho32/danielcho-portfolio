@@ -316,6 +316,8 @@ function EquityCurveChart({
   const [pnlMode, setPnlMode] = useState<"flat" | "kelly">("flat");
   const [compareAll, setCompareAll] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const activeHighlight = hoveredId ?? pinnedId;
 
   // Overview shows ONLY v1 -> v2.0 -> v2.1 vs Random (-4.5%).
   // Try It Yourself adds Linear Baseline by default + a "Compare All Models" toggle for LightGBM & PyTorch.
@@ -324,24 +326,24 @@ function EquityCurveChart({
       {
         id: "v1_archived",
         label: "v1",
-        color: "#a87070", // muted dusty red-gray
-        opacity: 0.65,
+        color: "#a86f68", // muted terracotta clay
+        opacity: 0.7,
         width: 1.6,
       },
       {
         id: "v2.0_wide_alpha",
         label: "v2.0",
-        color: "#8880b0", // muted slate-purple
-        opacity: 0.7,
-        width: 1.6,
+        color: "#6aa1d6", // complementary steel blue
+        opacity: 0.78,
+        width: 1.7,
       },
       ...(allowCompareAll
         ? [
             {
               id: "tier1_eb_ridge",
               label: "Linear Baseline",
-              color: "#7c8ea3", // muted slate-blue
-              opacity: 0.65,
+              color: "#8a857c", // warm archival stone
+              opacity: 0.7,
               width: 1.5,
             },
           ]
@@ -351,23 +353,23 @@ function EquityCurveChart({
             {
               id: "tier3_pytorch",
               label: "PyTorch Net",
-              color: "#60a5fa",
-              opacity: 0.75,
-              width: 1.6,
+              color: "#4d88c4", // deep steel blue
+              opacity: 0.82,
+              width: 1.7,
             },
             {
               id: "tier2_lgbm",
               label: "LightGBM",
-              color: "#d4a054",
-              opacity: 0.8,
-              width: 1.6,
+              color: "#d48952", // warm tungsten copper
+              opacity: 0.85,
+              width: 1.7,
             },
           ]
         : []),
       {
         id: "v2.1_ensemble",
         label: "v2.1 Current",
-        color: "#10b981", // bold emerald champion
+        color: "#5bb98c", // archival sage champion
         opacity: 1.0,
         width: 2.5,
       },
@@ -486,16 +488,16 @@ function EquityCurveChart({
   if (!chart) return null;
 
   return (
-    <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3.5">
+    <div className="rounded-md bg-[var(--surface)] p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-semibold text-[var(--ink)]">
             Live Profit Over Time (Pre-Tip Paper Bets vs. DraftKings)
           </p>
           {dateRange?.start && (
-            <p className="font-mono-clean text-[10px] text-[var(--ink-faint)]">
+            <p className="font-mono-clean mt-0.5 text-xs text-[var(--ink-faint)]">
               {formatShortDate(dateRange.start)} – {formatShortDate(dateRange.end)} ·
-              Hover any model to highlight
+              Tap or hover a model to highlight
             </p>
           )}
         </div>
@@ -504,8 +506,9 @@ function EquityCurveChart({
           {allowCompareAll && (
             <button
               type="button"
+              aria-pressed={compareAll}
               onClick={() => setCompareAll((v) => !v)}
-              className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+              className={`min-h-[34px] cursor-pointer rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
                 compareAll
                   ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
                   : "border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -515,11 +518,16 @@ function EquityCurveChart({
             </button>
           )}
 
-          <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] p-0.5 text-[10px]">
+          <div
+            role="group"
+            aria-label="Bet sizing mode"
+            className="inline-flex rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] p-0.5 text-[11px]"
+          >
             <button
               type="button"
+              aria-pressed={pnlMode === "flat"}
               onClick={() => setPnlMode("flat")}
-              className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+              className={`min-h-[34px] cursor-pointer rounded px-2.5 py-1 font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
                 pnlMode === "flat"
                   ? "bg-[var(--ink)] text-[var(--bg)]"
                   : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -529,8 +537,9 @@ function EquityCurveChart({
             </button>
             <button
               type="button"
+              aria-pressed={pnlMode === "kelly"}
               onClick={() => setPnlMode("kelly")}
-              className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+              className={`min-h-[34px] cursor-pointer rounded px-2.5 py-1 font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
                 pnlMode === "kelly"
                   ? "bg-[var(--ink)] text-[var(--bg)]"
                   : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -542,27 +551,32 @@ function EquityCurveChart({
         </div>
       </div>
 
-      {/* Interactive Legend (hover to highlight line) */}
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
+      {/* Interactive Legend (tap, focus, or hover to highlight line) */}
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
         {chart.paths.map((p) => {
-          const isDimmed = hoveredId !== null && hoveredId !== p.id;
+          const isDimmed = activeHighlight !== null && activeHighlight !== p.id;
+          const isSelected = activeHighlight === p.id;
           return (
             <button
               key={p.id}
               type="button"
+              aria-pressed={pinnedId === p.id}
+              onClick={() => setPinnedId((prev) => (prev === p.id ? null : p.id))}
               onMouseEnter={() => setHoveredId(p.id)}
               onMouseLeave={() => setHoveredId(null)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 transition-opacity ${
+              onFocus={() => setHoveredId(p.id)}
+              onBlur={() => setHoveredId(null)}
+              className={`inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 transition-opacity sm:min-h-0 ${
                 isDimmed ? "opacity-35" : "opacity-100"
               }`}
             >
               <span
                 className="h-0.5 w-3 rounded-full"
-                style={{ backgroundColor: p.color, opacity: hoveredId === p.id ? 1 : p.opacity }}
+                style={{ backgroundColor: p.color, opacity: isSelected ? 1 : p.opacity }}
               />
               <span
                 className={
-                  p.id === "v2.1_ensemble" || hoveredId === p.id
+                  p.id === "v2.1_ensemble" || isSelected
                     ? "font-semibold text-[var(--ink)]"
                     : "text-[var(--ink-muted)]"
                 }
@@ -570,7 +584,7 @@ function EquityCurveChart({
                 {p.label}
               </span>
               {p.last && (
-                <span className="font-mono-clean text-[var(--ink-faint)]">
+                <span className="font-mono-clean text-[var(--ink-faint)] tabular-nums">
                   ({p.last.val >= 0 ? "+" : ""}
                   {p.last.val.toFixed(1)}u)
                 </span>
@@ -581,10 +595,18 @@ function EquityCurveChart({
 
         <button
           type="button"
+          aria-pressed={pinnedId === "random"}
+          onClick={() =>
+            setPinnedId((prev) => (prev === "random" ? null : "random"))
+          }
           onMouseEnter={() => setHoveredId("random")}
           onMouseLeave={() => setHoveredId(null)}
-          className={`inline-flex cursor-pointer items-center gap-1.5 text-[var(--ink-faint)] transition-opacity ${
-            hoveredId !== null && hoveredId !== "random" ? "opacity-35" : "opacity-100"
+          onFocus={() => setHoveredId("random")}
+          onBlur={() => setHoveredId(null)}
+          className={`inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 text-[var(--ink-faint)] transition-opacity sm:min-h-0 ${
+            activeHighlight !== null && activeHighlight !== "random"
+              ? "opacity-35"
+              : "opacity-100"
           }`}
         >
           <span className="h-0.5 w-3 border-t border-dashed border-[var(--ink-faint)]" />
@@ -626,10 +648,13 @@ function EquityCurveChart({
           d={chart.randomPath}
           fill="none"
           stroke="var(--ink-faint)"
-          strokeWidth={hoveredId === "random" ? 2.2 : 1.2}
+          strokeWidth={activeHighlight === "random" ? 2.2 : 1.2}
           strokeDasharray="3 3"
           opacity={
-            hoveredId === null ? 0.65 : hoveredId === "random" ? 1 : 0.2
+            activeHighlight === null ? 0.65 : activeHighlight === "random" ? 1 : 0.2
+          }
+          onClick={() =>
+            setPinnedId((prev) => (prev === "random" ? null : "random"))
           }
           onMouseEnter={() => setHoveredId("random")}
           onMouseLeave={() => setHoveredId(null)}
@@ -638,11 +663,12 @@ function EquityCurveChart({
 
         {/* Model curves */}
         {chart.paths.map((p) => {
-          const isHovered = hoveredId === p.id;
-          const isDimmed = hoveredId !== null && !isHovered;
+          const isHovered = activeHighlight === p.id;
+          const isDimmed = activeHighlight !== null && !isHovered;
           return (
             <g
               key={p.id}
+              onClick={() => setPinnedId((prev) => (prev === p.id ? null : p.id))}
               onMouseEnter={() => setHoveredId(p.id)}
               onMouseLeave={() => setHoveredId(null)}
               className="cursor-pointer"
@@ -694,7 +720,7 @@ function EquityCurveChart({
       </svg>
 
       {/* Plain-English sizing explanation */}
-      <p className="mt-1.5 text-[10px] leading-relaxed text-[var(--ink-faint)]">
+      <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-faint)]">
         {pnlMode === "flat"
           ? "Flat 1u: risks the exact same 1-unit stake on every pick. Switch to Quarter-Kelly to see variable bet sizing."
           : "Quarter-Kelly: scales bet size up when the model sees a bigger edge over DraftKings, capped at 25% of full Kelly to limit volatility."}
@@ -724,17 +750,28 @@ export function NbaBettingDemo() {
   const [liveInjuries, setLiveInjuries] = useState<Record<string, TeamInjury[]> | null>(
     null
   );
+  const [espnStatus, setEspnStatus] = useState<"loading" | "live" | "snapshot">(
+    "loading"
+  );
   const [showGlossary, setShowGlossary] = useState(false);
 
   const countdown = useNextUpdateCountdown();
 
-  // Lightweight live ESPN injury fetch (on load + every 5 min, silent fallback to snapshot)
+  // Lightweight live ESPN injury fetch with 6s timeout (falls back cleanly to snapshot)
   useEffect(() => {
     let active = true;
     const fetchLive = async () => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
       try {
-        const res = await fetch(ESPN_INJURIES_URL, { cache: "no-store" });
-        if (!res.ok) return;
+        const res = await fetch(ESPN_INJURIES_URL, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          if (active) setEspnStatus("snapshot");
+          return;
+        }
         const payload = (await res.json()) as {
           injuries?: Array<{
             displayName?: string;
@@ -770,9 +807,14 @@ export function NbaBettingDemo() {
         }
         if (active && Object.keys(byTeam).length > 0) {
           setLiveInjuries(byTeam);
+          setEspnStatus("live");
+        } else if (active) {
+          setEspnStatus("snapshot");
         }
       } catch {
-        // Silent fallback to static snapshot injuries
+        if (active) setEspnStatus("snapshot");
+      } finally {
+        clearTimeout(timeoutId);
       }
     };
 
@@ -896,11 +938,16 @@ export function NbaBettingDemo() {
     [team]
   );
 
-  const hasCustomLineup = useMemo(() => {
-    if (!team) return false;
+  // Only show custom "+/-" delta badges and Fair-only column when the user actively edited the lineup
+  const showCustomDeltas = useMemo(() => {
+    if (!team || !userEditedLineup) return false;
     if (outIds.length !== baseInactiveSet.size) return true;
     return outIds.some((id) => !baseInactiveSet.has(id));
-  }, [team, outIds, baseInactiveSet]);
+  }, [team, userEditedLineup, outIds, baseInactiveSet]);
+
+  const atFivePlayerFloor = team
+    ? team.roster.length - outIds.length <= 5
+    : false;
 
   const projections = useMemo(() => {
     if (!team) return [];
@@ -1086,14 +1133,20 @@ export function NbaBettingDemo() {
   );
 
   return (
-    <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
-      {/* Top Mode Toggle + Live Auto-Update Countdown */}
+    <div className="rounded-lg bg-[var(--bg-subtle)] p-4">
+      {/* Top Mode Toggle + Scheduled Sync Indicator */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-        <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs">
+        <div
+          role="tablist"
+          aria-label="NBA Prop Engine views"
+          className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === "overview"}
             onClick={() => setMode("overview")}
-            className={`cursor-pointer rounded px-3 py-1 font-medium transition-colors ${
+            className={`min-h-[34px] cursor-pointer rounded px-3 py-1 font-medium transition-colors sm:min-h-0 ${
               mode === "overview"
                 ? "bg-[var(--ink)] text-[var(--bg)]"
                 : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -1103,10 +1156,12 @@ export function NbaBettingDemo() {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === "interactive"}
             onClick={() => setMode("interactive")}
-            className={`cursor-pointer rounded px-3 py-1 font-medium transition-colors ${
+            className={`min-h-[34px] cursor-pointer rounded px-3 py-1 font-medium transition-colors sm:min-h-0 ${
               mode === "interactive"
-                ? "bg-[var(--accent)] text-white"
+                ? "bg-[var(--ink)] text-[var(--bg)]"
                 : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
             }`}
           >
@@ -1114,13 +1169,11 @@ export function NbaBettingDemo() {
           </button>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 font-mono-clean text-[10px] text-[var(--ink-faint)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          <Clock className="h-3 w-3" />
+        <div className="inline-flex items-center gap-1.5 font-mono-clean text-xs text-[var(--ink-faint)] tabular-nums">
+          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
           <span>
-            {countdown
-              ? `Next update in ${countdown}`
-              : `Last Updated ${data.as_of_date}`}
+            Synced {formatShortDate(data.as_of_date)}
+            {countdown ? ` · Next run in ${countdown}` : ""}
           </span>
         </div>
       </div>
@@ -1130,45 +1183,45 @@ export function NbaBettingDemo() {
          ===================================================================== */}
       {mode === "overview" && (
         <div className="mt-3.5 space-y-3.5">
-          <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+          <p className="max-w-[65ch] text-xs leading-relaxed text-[var(--ink-muted)] sm:text-[13px]">
             <strong className="text-[var(--ink)]">What this does:</strong>{" "}
             Predicts how many points and assists NBA players will score tonight
             and compares those forecasts against real DraftKings betting lines.
-            Whenever the model spots a meaningful edge (where its projected probability beats 		    the sportsbook&apos;s odds), it
-            automatically logs a pre-game paper bet. DraftKings has a built-in ~4.5%
-            house edge into every line, so randomly guessing Over/Under averages
-            −4.5% ROI.
+            Whenever the model spots a meaningful edge where its projected
+            probability beats the sportsbook&apos;s odds, it automatically logs
+            a pre-game paper bet. DraftKings builds a ~4.5% house edge into
+            every line, so randomly guessing Over/Under averages −4.5% ROI.
           </p>
 
           {/* Headline KPI strip */}
           {v21Ledger && (
-            <div className="grid grid-cols-3 gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 text-center">
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+            <div className="grid grid-cols-3 divide-x divide-[var(--border)] rounded-md bg-[var(--surface)] py-3 text-center">
+              <div className="px-2">
+                <p className="text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
                   v2.1 Live Record
                 </p>
-                <p className="font-mono-clean mt-0.5 text-sm font-semibold text-[var(--ink)]">
+                <p className="font-mono-clean mt-1 text-sm font-semibold text-[var(--ink)] tabular-nums">
                   {v21Ledger.wins}-{v21Ledger.losses}{" "}
                   <span className="text-xs font-normal text-[var(--ink-muted)]">
                     ({(v21Ledger.win_rate * 100).toFixed(1)}%)
                   </span>
                 </p>
               </div>
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+              <div className="px-2">
+                <p className="text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
                   Flat Profit / ROI
                 </p>
-                <p className="font-mono-clean mt-0.5 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                <p className="font-mono-clean mt-1 text-sm font-semibold text-[var(--positive)] tabular-nums">
                   +{v21Ledger.flat_pnl.toFixed(1)}u (
                   {v21Ledger.flat_roi_pct >= 0 ? "+" : ""}
                   {v21Ledger.flat_roi_pct.toFixed(1)}%)
                 </p>
               </div>
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+              <div className="px-2">
+                <p className="text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
                   Random Guessing
                 </p>
-                <p className="font-mono-clean mt-0.5 text-sm font-semibold text-[var(--ink-muted)]">
+                <p className="font-mono-clean mt-1 text-sm font-semibold text-[var(--ink-muted)] tabular-nums">
                   -4.5% ROI
                 </p>
               </div>
@@ -1184,41 +1237,36 @@ export function NbaBettingDemo() {
             />
           )}
 
-          {/* 3-card concrete recruiter-friendly breakdown */}
-          <div className="grid gap-2.5 sm:grid-cols-3">
-            <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
-              <p className="text-xs font-semibold text-[var(--ink)]">
+          {/* Compact non-redundant pipeline facts strip */}
+          <div className="grid gap-3 rounded-md bg-[var(--surface)] p-3 text-xs sm:grid-cols-3 sm:divide-x sm:divide-[var(--border)]">
+            <div className="sm:pr-3">
+              <p className="font-semibold text-[var(--ink)]">
                 Automated Twice Daily
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
-                Refreshes box scores, archives full DraftKings prop slates at
-                6:00 PM ET for historical backtesting, and grades picks at 9:00
-                AM ET.
+              <p className="mt-0.5 text-[var(--ink-muted)]">
+                Logs pre-tip lines at 6 PM ET and grades at 9 AM ET.
               </p>
             </div>
-            <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
-              <p className="text-xs font-semibold text-[var(--ink)]">
-                5 Seasons, 115,000+ Game Logs
+            <div className="sm:px-3">
+              <p className="font-semibold text-[var(--ink)]">
+                115,000+ Game Logs
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
-                Trained on over 115,000 NBA player-games across five seasons
-                using 41 custom features, from team pace and travel fatigue to
-                opponent defense.
+              <p className="mt-0.5 text-[var(--ink-muted)]">
+                5 seasons, 41 pre-game features, zero look-ahead.
               </p>
             </div>
-            <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
-              <p className="text-xs font-semibold text-[var(--ink)]">
-                Visible Model Iteration
+            <div className="sm:pl-3">
+              <p className="font-semibold text-[var(--ink)]">
+                Visible Iteration
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
-                Every version (v1 → v2.0 → v2.1) stays logged on the chart so
-                you can see how newer models improved over earlier ones.
+              <p className="mt-0.5 text-[var(--ink-muted)]">
+                Every version (v1 → v2.1) stays tracked on the curve.
               </p>
             </div>
           </div>
 
           {/* CTA into Interactive mode */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-[var(--surface)] px-3.5 py-3">
             <span className="max-w-md text-xs leading-relaxed text-[var(--ink-muted)]">
               Test the tool yourself: see how ruling a player out shifts the
               rest of the team&apos;s expected stats, inspect live picks, and
@@ -1230,10 +1278,10 @@ export function NbaBettingDemo() {
                 setMode("interactive");
                 setTab("sandbox");
               }}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+              className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 sm:min-h-0"
             >
               Try It Yourself
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -1245,7 +1293,11 @@ export function NbaBettingDemo() {
       {mode === "interactive" && (
         <div className="mt-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5 text-xs">
-            <div className="flex flex-wrap gap-1.5">
+            <div
+              role="tablist"
+              aria-label="Interactive model tools"
+              className="flex flex-wrap gap-1.5"
+            >
               {(
                 [
                   { id: "baselines", label: "Model Performance" },
@@ -1263,8 +1315,10 @@ export function NbaBettingDemo() {
                 <button
                   key={t.id}
                   type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className={`cursor-pointer rounded-md px-2.5 py-1 font-medium transition-colors ${
+                  className={`min-h-[36px] cursor-pointer rounded-md px-2.5 py-1 font-medium transition-colors sm:min-h-0 ${
                     tab === t.id
                       ? "bg-[var(--accent-soft)] text-[var(--accent)]"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -1277,17 +1331,18 @@ export function NbaBettingDemo() {
 
             <button
               type="button"
+              aria-expanded={showGlossary}
               onClick={() => setShowGlossary((v) => !v)}
-              className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)]"
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 text-xs text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)] sm:min-h-0"
             >
-              <HelpCircle className="h-3.5 w-3.5" />
+              <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
               {showGlossary ? "Hide guide" : "Terms"}
             </button>
           </div>
 
           {showGlossary && (
-            <div className="mt-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 text-[11px] leading-relaxed text-[var(--ink-muted)]">
-              <ul className="space-y-1">
+            <div className="mt-3 rounded-md bg-[var(--surface)] p-3 text-xs leading-relaxed text-[var(--ink-muted)]">
+              <ul className="space-y-1.5">
                 <li>
                   <strong className="text-[var(--ink)]">Avg Error (MAE) &amp; CRPS:</strong>{" "}
                   How far off predictions are on unseen games (lower = more
@@ -1324,18 +1379,18 @@ export function NbaBettingDemo() {
               )}
 
               {/* Live Paper-Trading Results vs Baselines */}
-              <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]">
-                <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2 text-[11px]">
+              <div className="overflow-x-auto rounded-md bg-[var(--surface)]">
+                <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2 text-xs">
                   <span className="font-medium text-[var(--ink)]">
                     Live Pre-Tip Paper Ledger vs. Baselines
                   </span>
-                  <span className="font-mono-clean text-[10px] text-[var(--ink-faint)]">
-                    Lower Brier = more accurate win probabilities
+                  <span className="font-mono-clean text-[11px] text-[var(--ink-faint)]">
+                    Lower Brier = sharper win probabilities
                   </span>
                 </div>
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--border)] text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+                    <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
                       <th className="px-3 py-1.5 font-medium">Model / Baseline</th>
                       <th className="px-2 py-1.5 text-right font-medium">Record</th>
                       <th className="px-2 py-1.5 text-right font-medium">Win %</th>
@@ -1343,7 +1398,7 @@ export function NbaBettingDemo() {
                       <th className="px-2.5 py-1.5 text-right font-medium">Brier</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px]">
+                  <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px] tabular-nums">
                     {gradedPaperModels.map((m) => {
                       const meta = getModelMeta(m.model_id);
                       return (
@@ -1351,7 +1406,7 @@ export function NbaBettingDemo() {
                           key={m.model_id}
                           className={
                             m.model_id === "v2.1_ensemble"
-                              ? "bg-[var(--accent-soft)]/40"
+                              ? "bg-[var(--accent-soft)]/45"
                               : ""
                           }
                         >
@@ -1360,7 +1415,7 @@ export function NbaBettingDemo() {
                               {meta.name}
                             </p>
                             {meta.desc && (
-                              <p className="mt-0.5 text-[10px] leading-snug text-[var(--ink-faint)]">
+                              <p className="mt-0.5 hidden text-[11px] leading-snug text-[var(--ink-faint)] sm:block">
                                 {meta.desc}
                               </p>
                             )}
@@ -1374,8 +1429,8 @@ export function NbaBettingDemo() {
                           <td
                             className={`px-2 py-2 text-right whitespace-nowrap font-semibold ${
                               m.flat_roi_pct >= 0
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-rose-600 dark:text-rose-400"
+                                ? "text-[var(--positive)]"
+                                : "text-[var(--negative)]"
                             }`}
                           >
                             {m.flat_roi_pct >= 0 ? "+" : ""}
@@ -1392,7 +1447,7 @@ export function NbaBettingDemo() {
                       <tr className="bg-[var(--bg-subtle)]/50 text-[var(--ink-muted)]">
                         <td className="px-3 py-2 font-sans">
                           <p className="font-medium">DraftKings Market (Implied)</p>
-                          <p className="mt-0.5 text-[10px] text-[var(--ink-faint)]">
+                          <p className="mt-0.5 hidden text-[11px] text-[var(--ink-faint)] sm:block">
                             Win probability implied directly by DraftKings odds
                           </p>
                         </td>
@@ -1410,7 +1465,7 @@ export function NbaBettingDemo() {
                         <p className="font-medium">
                           Random Guessing (4.5% House Edge)
                         </p>
-                        <p className="mt-0.5 text-[10px]">
+                        <p className="mt-0.5 hidden text-[11px] sm:block">
                           50/50 coin flip on standard Over/Under lines
                         </p>
                       </td>
@@ -1424,19 +1479,19 @@ export function NbaBettingDemo() {
               </div>
 
               {/* 2026-27 Holdout Accuracy Ladder */}
-              <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]">
-                <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2 text-[11px]">
+              <div className="overflow-x-auto rounded-md bg-[var(--surface)]">
+                <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] px-3 py-2 text-xs">
                   <span className="font-medium text-[var(--ink)]">
                     Out-of-Sample Accuracy (9,552 Unseen 2026–27 Games)
                   </span>
-                  <span className="font-mono-clean text-[10px] text-[var(--ink-faint)]">
+                  <span className="font-mono-clean text-[11px] text-[var(--ink-faint)] tabular-nums">
                     Minutes Avg Error: {data.stage_b_test.mae_stage_b.toFixed(2)}m
                     vs {data.stage_b_test.mae_eb_baseline.toFixed(2)}m naive
                   </span>
                 </div>
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--border)] text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+                    <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
                       <th className="px-3 py-1.5 font-medium">Model</th>
                       <th className="px-2.5 py-1.5 text-right font-medium">
                         PTS Avg Error
@@ -1447,7 +1502,7 @@ export function NbaBettingDemo() {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px]">
+                  <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px] tabular-nums">
                     {modelLadderRows.map((row) => {
                       const meta = getModelMeta(row.name);
                       return (
@@ -1464,7 +1519,7 @@ export function NbaBettingDemo() {
                               {meta.name}
                             </p>
                             {meta.desc && (
-                              <p className="mt-0.5 text-[10px] text-[var(--ink-faint)]">
+                              <p className="mt-0.5 hidden text-[11px] text-[var(--ink-faint)] sm:block">
                                 {meta.desc}
                               </p>
                             )}
@@ -1490,22 +1545,22 @@ export function NbaBettingDemo() {
           {/* TAB 2: Model Picks (Continuous Automated Log) */}
           {tab === "picks" && (
             <div className="mt-3 space-y-3">
-              <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+              <p className="max-w-[65ch] text-xs leading-relaxed text-[var(--ink-muted)]">
                 Every pick below is logged automatically at{" "}
                 <strong className="text-[var(--ink)]">6:00 PM ET</strong> and
                 graded at{" "}
                 <strong className="text-[var(--ink)]">9:00 AM ET</strong> the
                 next morning. These are live pre-tip paper bets from the most
-                recent NBA slate, so not every pick wins. Click any row to
+                recent NBA slate, so not every pick wins. Select any row to
                 inspect that team.
               </p>
 
               {data.paper_trading.recent_bets &&
               data.paper_trading.recent_bets.length > 0 ? (
-                <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]">
+                <div className="overflow-x-auto rounded-md bg-[var(--surface)]">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[var(--border)] text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+                      <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
                         <th className="px-2.5 py-1.5 font-medium">Player</th>
                         <th className="px-2 py-1.5 font-medium">Pick (DK)</th>
                         <th
@@ -1520,77 +1575,86 @@ export function NbaBettingDemo() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px]">
+                    <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px] tabular-nums">
                       {data.paper_trading.recent_bets.map((bet, idx) => {
                         const statusStyle =
                           bet.status === "WIN"
-                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            ? "bg-emerald-500/15 text-[var(--positive)]"
                             : bet.status === "LOSS"
-                              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                              ? "bg-rose-500/15 text-[var(--negative)]"
                               : "bg-[var(--bg-subtle)] text-[var(--ink-muted)]";
+                        const inspectBet = () => {
+                          const targetTeam = data.teams.find(
+                            (t) => t.tricode === bet.team
+                          );
+                          if (targetTeam) {
+                            setTeamCode(bet.team);
+                            if (
+                              bet.opponent &&
+                              data.teams.some(
+                                (t) => t.tricode === bet.opponent
+                              )
+                            ) {
+                              setOppCode(bet.opponent);
+                            } else if (bet.team === oppCode) {
+                              const alt = data.teams.find(
+                                (t) => t.tricode !== bet.team
+                              );
+                              if (alt) setOppCode(alt.tricode);
+                            }
+                            if (bet.venue === "home" || bet.venue === "away") {
+                              setVenue(bet.venue);
+                            }
+                            setUserEditedLineup(false);
+                            setOutIds(targetTeam.inactive_ids ?? []);
+                            setTab("sandbox");
+                          }
+                        };
                         return (
                           <tr
                             key={`${bet.game_date}-${bet.player}-${bet.stat}-${idx}`}
-                            onClick={() => {
-                              const targetTeam = data.teams.find(
-                                (t) => t.tricode === bet.team
-                              );
-                              if (targetTeam) {
-                                setTeamCode(bet.team);
-                                if (
-                                  bet.opponent &&
-                                  data.teams.some(
-                                    (t) => t.tricode === bet.opponent
-                                  )
-                                ) {
-                                  setOppCode(bet.opponent);
-                                } else if (bet.team === oppCode) {
-                                  const alt = data.teams.find(
-                                    (t) => t.tricode !== bet.team
-                                  );
-                                  if (alt) setOppCode(alt.tricode);
-                                }
-                                if (bet.venue === "home" || bet.venue === "away") {
-                                  setVenue(bet.venue);
-                                }
-                                setUserEditedLineup(false);
-                                setOutIds(targetTeam.inactive_ids ?? []);
-                                setTab("sandbox");
+                            tabIndex={0}
+                            role="button"
+                            onClick={inspectBet}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                inspectBet();
                               }
                             }}
                             title={`Inspect ${bet.matchup ?? bet.team} in Lineup Sandbox`}
                             className="cursor-pointer transition-colors hover:bg-[var(--bg-subtle)]"
                           >
-                            <td className="px-2.5 py-1.5 font-sans whitespace-nowrap">
+                            <td className="px-2.5 py-2 font-sans whitespace-nowrap">
                               <span className="font-medium text-[var(--ink)]">
                                 {initialLastName(bet.player)}
                               </span>{" "}
-                              <span className="font-mono-clean text-[10px] text-[var(--ink-muted)]">
+                              <span className="font-mono-clean text-[11px] text-[var(--ink-muted)]">
                                 ({bet.team})
                               </span>
-                              <span className="ml-2 font-mono-clean text-[10px] text-[var(--ink-faint)]">
+                              <span className="ml-2 font-mono-clean text-[11px] text-[var(--ink-faint)]">
                                 {bet.matchup
                                   ? `${bet.matchup} · ${formatShortDate(bet.game_date)}`
                                   : formatShortDate(bet.game_date)}
                               </span>
                             </td>
-                            <td className="px-2 py-1.5 text-[var(--ink)]">
+                            <td className="px-2 py-2 whitespace-nowrap text-[var(--ink)]">
                               {bet.side === "OVER" ? "O" : "U"} {bet.line}{" "}
                               {bet.stat}{" "}
-                              <span className="text-[10px] text-[var(--ink-faint)]">
+                              <span className="text-[11px] text-[var(--ink-faint)]">
                                 ({decimalToAmerican(bet.decimal_odds)})
                               </span>
                             </td>
-                            <td className="px-2 py-1.5 text-right text-[var(--ink-muted)]">
+                            <td className="px-2 py-2 text-right whitespace-nowrap text-[var(--ink-muted)]">
                               {(bet.model_prob * 100).toFixed(0)}% /{" "}
                               {(bet.book_prob * 100).toFixed(0)}%
                             </td>
-                            <td className="px-2 py-1.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                            <td className="px-2 py-2 text-right whitespace-nowrap font-semibold text-[var(--positive)]">
                               +{bet.ev_pct.toFixed(1)}%
                             </td>
-                            <td className="px-2.5 py-1.5 text-right">
+                            <td className="px-2.5 py-2 text-right">
                               <span
-                                className={`inline-block rounded px-1.5 py-0.5 text-[9px] font-medium ${statusStyle}`}
+                                className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${statusStyle}`}
                               >
                                 {bet.status}
                               </span>
@@ -1600,7 +1664,7 @@ export function NbaBettingDemo() {
                       })}
                     </tbody>
                   </table>
-                  <div className="space-y-1 border-t border-[var(--border)] px-3 py-2 text-[10px] leading-relaxed text-[var(--ink-faint)]">
+                  <div className="space-y-1 border-t border-[var(--border)] px-3 py-2.5 text-[11px] leading-relaxed text-[var(--ink-faint)]">
                     <p>
                       <strong className="font-medium text-[var(--ink-muted)]">
                         Model %
@@ -1624,7 +1688,7 @@ export function NbaBettingDemo() {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4 text-center text-xs text-[var(--ink-muted)]">
+                <div className="rounded-md bg-[var(--surface)] p-4 text-center text-xs text-[var(--ink-muted)]">
                   No active pre-tip picks logged for the latest slate.
                 </div>
               )}
@@ -1656,7 +1720,7 @@ export function NbaBettingDemo() {
                       setUserEditedLineup(false);
                       setOutIds(nextTeamObj?.inactive_ids ?? []);
                     }}
-                    className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--ink)] outline-none focus:border-[var(--accent)]"
+                    className="min-h-[36px] max-w-full cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--ink)] outline-none focus:border-[var(--accent)] sm:min-h-0"
                   >
                     {data.teams.map((t) => (
                       <option key={t.tricode} value={t.tricode}>
@@ -1665,13 +1729,19 @@ export function NbaBettingDemo() {
                     ))}
                   </select>
 
-                  <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-[11px]">
+                  <div
+                    role="group"
+                    aria-label="Game venue"
+                    className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs"
+                  >
                     {(["home", "away"] as const).map((v) => (
                       <button
                         key={v}
                         type="button"
+                        aria-pressed={venue === v}
+                        aria-label={v === "home" ? "Home game" : "Away game"}
                         onClick={() => setVenue(v)}
-                        className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+                        className={`min-h-[34px] cursor-pointer rounded px-2.5 py-1 font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
                           venue === v
                             ? "bg-[var(--ink)] text-[var(--bg)]"
                             : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -1687,7 +1757,7 @@ export function NbaBettingDemo() {
                       aria-label="Select opponent team"
                       value={opponent.tricode}
                       onChange={(e) => setOppCode(e.target.value)}
-                      className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--ink)] outline-none focus:border-[var(--accent)]"
+                      className="min-h-[36px] max-w-full cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--ink)] outline-none focus:border-[var(--accent)] sm:min-h-0"
                     >
                       {data.teams
                         .filter((t) => t.tricode !== team.tricode)
@@ -1704,7 +1774,7 @@ export function NbaBettingDemo() {
                   aria-label="Select model version"
                   value={modelId}
                   onChange={(e) => setModelId(e.target.value)}
-                  className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--accent)] outline-none focus:border-[var(--accent)]"
+                  className="min-h-[36px] max-w-full cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--accent)] outline-none focus:border-[var(--accent)] sm:min-h-0"
                 >
                   {projectionModels.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -1714,7 +1784,7 @@ export function NbaBettingDemo() {
                 </select>
               </div>
 
-              <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-clean text-[10px] text-[var(--ink-faint)]">
+              <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-clean text-[11px] text-[var(--ink-faint)] tabular-nums">
                 <span>Matchup Pace: {matchupContext.matchupPace.toFixed(1)}</span>
                 <span>·</span>
                 <span>
@@ -1726,9 +1796,7 @@ export function NbaBettingDemo() {
                 {matchupContext.isAltitude && (
                   <>
                     <span>·</span>
-                    <span className="text-amber-600 dark:text-amber-400">
-                      Altitude
-                    </span>
+                    <span className="text-[var(--accent)]">Altitude</span>
                   </>
                 )}
               </div>
@@ -1739,7 +1807,7 @@ export function NbaBettingDemo() {
               </p>
 
               {rotationInjuries.list.length > 0 && (
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--accent-soft)] px-3 py-2 text-xs text-[var(--ink)]">
                   <span>
                     <strong className="font-medium">Rotation injuries:</strong>{" "}
                     {rotationInjuries.list
@@ -1751,16 +1819,13 @@ export function NbaBettingDemo() {
                       )
                       .join(" · ")}
                   </span>
-                  {liveInjuries && (
-                    <span className="inline-flex shrink-0 items-center gap-1 font-mono-clean text-[9px] uppercase tracking-wider opacity-80">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      Live ESPN
-                    </span>
-                  )}
+                  <span className="inline-flex shrink-0 items-center gap-1.5 font-mono-clean text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                    {espnStatus === "live" ? "Live ESPN" : "Snapshot injuries"}
+                  </span>
                 </div>
               )}
 
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                 {team.roster
                   .filter(
                     (p) =>
@@ -1770,21 +1835,31 @@ export function NbaBettingDemo() {
                   )
                   .map((p) => {
                     const isOut = outIds.includes(p.id);
+                    const disabled = !isOut && atFivePlayerFloor;
                     return (
                       <button
                         key={p.id}
                         type="button"
+                        disabled={disabled}
+                        aria-pressed={isOut}
                         onClick={() => toggleOut(p.id)}
-                        className={`cursor-pointer rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                        className={`min-h-[36px] rounded-md border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:px-2 ${
                           isOut
-                            ? "border-rose-500/40 bg-rose-500/10 text-rose-600 line-through dark:text-rose-400"
-                            : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ink-faint)]"
+                            ? "cursor-pointer border-[var(--negative)]/40 bg-rose-500/10 text-[var(--negative)] line-through"
+                            : disabled
+                              ? "cursor-not-allowed border-[var(--border)] bg-[var(--surface)] text-[var(--ink-faint)] opacity-50"
+                              : "cursor-pointer border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ink-faint)]"
                         }`}
                       >
                         {shortPlayerName(p.name)} {isOut ? "OUT" : ""}
                       </button>
                     );
                   })}
+                {atFivePlayerFloor && (
+                  <span className="text-[11px] text-[var(--ink-faint)]">
+                    Min 5 active players
+                  </span>
+                )}
                 {outIds.length > 0 && (
                   <button
                     type="button"
@@ -1792,27 +1867,27 @@ export function NbaBettingDemo() {
                       setUserEditedLineup(true);
                       setOutIds([]);
                     }}
-                    className="ml-auto cursor-pointer text-[11px] font-medium text-[var(--accent)] hover:underline"
+                    className="ml-auto min-h-[36px] cursor-pointer text-xs font-medium text-[var(--accent)] hover:underline sm:min-h-0"
                   >
                     Reset all healthy
                   </button>
                 )}
               </div>
 
-              <div className="mt-3 overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]">
+              <div className="mt-3 overflow-x-auto rounded-md bg-[var(--surface)]">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--border)] text-[10px] uppercase tracking-wider text-[var(--ink-faint)]">
+                    <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
                       <th className="px-2.5 py-1.5 font-medium">Player</th>
                       <th className="px-2 py-1.5 text-right font-medium">Min</th>
                       <th className="px-2 py-1.5 text-right font-medium">PTS</th>
                       <th className="px-2 py-1.5 text-right font-medium">AST</th>
                       <th className="px-2.5 py-1.5 text-right font-medium">
-                        {outIds.length > 0 ? "Fair Line" : "Fair / DK"}
+                        {showCustomDeltas ? "Fair Line" : "Fair / DK"}
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px]">
+                  <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px] tabular-nums">
                     {projections.map((p) => {
                       const dk = p.dk_pts;
                       const diff = dk ? p.projPts - dk.line : null;
@@ -1823,13 +1898,13 @@ export function NbaBettingDemo() {
                         const rounded = Math.abs(val) < 0.05 ? 0 : val;
                         const color =
                           rounded > 0
-                            ? "text-emerald-600 dark:text-emerald-400"
+                            ? "text-[var(--positive)]"
                             : rounded < 0
-                              ? "text-rose-600 dark:text-rose-400"
+                              ? "text-[var(--negative)]"
                               : "text-[var(--ink-faint)]";
                         const prefix = rounded >= 0 ? "+" : "";
                         return (
-                          <span className={`ml-1.5 inline-block w-9 text-left text-[10px] font-normal ${color}`}>
+                          <span className={`ml-1.5 inline-block w-9 text-left text-[11px] font-normal ${color}`}>
                             {prefix}
                             {rounded.toFixed(1)}
                           </span>
@@ -1837,17 +1912,17 @@ export function NbaBettingDemo() {
                       };
                       return (
                         <tr key={p.id} className={p.isOut ? "opacity-55" : ""}>
-                          <td className="px-2.5 py-1.5 font-sans font-medium text-[var(--ink)]">
+                          <td className="px-2.5 py-1.5 font-sans font-medium whitespace-nowrap text-[var(--ink)]">
                             <span>{p.name}</span>
                             {p.isOut && injMatch?.reason && (
-                              <span className="ml-1.5 font-mono-clean text-[10px] font-normal text-amber-600 dark:text-amber-400">
+                              <span className="ml-1.5 font-mono-clean text-[11px] font-normal text-[var(--accent)]">
                                 ({injMatch.reason})
                               </span>
                             )}
                           </td>
                           <td className="px-2 py-1.5 text-right whitespace-nowrap text-[var(--ink)]">
                             {p.projMin.toFixed(1)}
-                            {hasCustomLineup && !p.isOut && formatDelta(p.deltaMin)}
+                            {showCustomDeltas && !p.isOut && formatDelta(p.deltaMin)}
                           </td>
                           <td className="px-2 py-1.5 text-right whitespace-nowrap font-medium text-[var(--ink)]">
                             {p.isOut ? (
@@ -1855,7 +1930,7 @@ export function NbaBettingDemo() {
                             ) : (
                               <>
                                 {p.projPts.toFixed(1)}
-                                {hasCustomLineup && formatDelta(p.deltaPts)}
+                                {showCustomDeltas && formatDelta(p.deltaPts)}
                               </>
                             )}
                           </td>
@@ -1865,14 +1940,14 @@ export function NbaBettingDemo() {
                             ) : (
                               <>
                                 {p.projAst.toFixed(1)}
-                                {hasCustomLineup && formatDelta(p.deltaAst)}
+                                {showCustomDeltas && formatDelta(p.deltaAst)}
                               </>
                             )}
                           </td>
                           <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
                             {p.isOut ? (
                               <span className="text-[var(--ink-faint)]">VOID</span>
-                            ) : hasCustomLineup ? (
+                            ) : showCustomDeltas ? (
                               <span className="text-[var(--accent)]">
                                 Fair {p.fairPtsLine.toFixed(1)}
                               </span>
@@ -1880,7 +1955,7 @@ export function NbaBettingDemo() {
                               <span
                                 className={
                                   diff !== null && Math.abs(diff) >= 1.5
-                                    ? "font-medium text-emerald-600 dark:text-emerald-400"
+                                    ? "font-medium text-[var(--positive)]"
                                     : "text-[var(--ink-muted)]"
                                 }
                               >
@@ -1888,7 +1963,7 @@ export function NbaBettingDemo() {
                                 {diff?.toFixed(1)})
                               </span>
                             ) : (
-                              <span className="text-[var(--accent)]">
+                              <span className="text-[var(--blue)]">
                                 Fair {p.fairPtsLine.toFixed(1)}
                               </span>
                             )}
@@ -1905,7 +1980,7 @@ export function NbaBettingDemo() {
       )}
 
       {/* Footer metadata */}
-      <div className="mt-3.5 border-t border-[var(--border)] pt-2.5 font-mono-clean text-[10px] text-[var(--ink-faint)]">
+      <div className="mt-3.5 border-t border-[var(--border)] pt-2.5 font-mono-clean text-xs text-[var(--ink-faint)]">
         Last Updated {data.as_of_date} · Auto-synced twice daily (9:00 AM &amp;
         6:00 PM ET)
       </div>
