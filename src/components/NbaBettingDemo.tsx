@@ -673,6 +673,27 @@ export function NbaBettingDemo() {
     return data.teams.find((t) => t.tricode === teamCode) ?? data.teams[0] ?? null;
   }, [data, teamCode]);
 
+  // Map any team playing on the latest slate to its actual opponent & Home/Away venue
+  const scheduledMatchups = useMemo(() => {
+    const map = new Map<string, { opponent: string; venue: "home" | "away" }>();
+    const bets = data.paper_trading.recent_bets ?? [];
+    if (bets.length === 0) return map;
+    const latestDate = bets[0].game_date;
+    for (const b of bets) {
+      if (b.game_date !== latestDate || !b.opponent || !b.venue) continue;
+      if (!map.has(b.team)) {
+        map.set(b.team, { opponent: b.opponent, venue: b.venue });
+      }
+      if (!map.has(b.opponent)) {
+        map.set(b.opponent, {
+          opponent: b.team,
+          venue: b.venue === "home" ? "away" : "home",
+        });
+      }
+    }
+    return map;
+  }, [data]);
+
   const opponent = useMemo(() => {
     if (!team) return null;
     const found = data.teams.find(
@@ -1380,11 +1401,13 @@ export function NbaBettingDemo() {
                     onChange={(e) => {
                       const nextTeamCode = e.target.value;
                       setTeamCode(nextTeamCode);
-                      if (nextTeamCode === oppCode) {
-                        const alt = data.teams.find(
-                          (t) => t.tricode !== nextTeamCode
-                        );
-                        if (alt) setOppCode(alt.tricode);
+                      const sched = scheduledMatchups.get(nextTeamCode);
+                      if (sched && data.teams.some((t) => t.tricode === sched.opponent)) {
+                        setOppCode(sched.opponent);
+                        setVenue(sched.venue);
+                      } else {
+                        setOppCode(nextTeamCode === "LAL" ? "SAS" : "LAL");
+                        setVenue("home");
                       }
                       const nextTeamObj = data.teams.find(
                         (t) => t.tricode === nextTeamCode
