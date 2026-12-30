@@ -4,6 +4,7 @@ export interface ProjectWriteup {
   pipeline: string;
   resultsTitle: string;
   results: string;
+  callout?: string;
 }
 
 export interface Project {
@@ -149,7 +150,8 @@ export const portfolio = {
           "Using five seasons of NBA game logs (115,000+ player-games), the model constructs 41 pre-game features using only information available before tip-off. When a starter is ruled out, it redistributes the team's 240 total minutes to their real positional backups based on historical lineup stints, then compares predicted probabilities against live DraftKings lines twice a day.",
         resultsTitle: "Development results",
         results:
-          "On 9,552 unseen 2026–27 games, the current ensemble averages 4.48 points error and 1.32 assists error, outperforming both linear baselines and DraftKings' implied probability calibration on live paper bets. This project is ongoing, which means I'm actively monitoring daily paper-bet performance and archiving full DraftKings prop slates to backtest future iterations. **Please see below for an overview of the project!**",
+          "On 9,552 unseen 2026–27 games, the current ensemble averages 4.48 points error and 1.32 assists error, outperforming both linear baselines and DraftKings' implied probability calibration on live paper bets. This project is ongoing, which means I'm actively monitoring daily paper-bet performance and archiving full DraftKings prop slates to backtest future iterations.",
+        callout: "Please see below for an overview of the project!",
       },
       technical: {
         intro:

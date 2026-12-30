@@ -79,6 +79,11 @@ function ProjectCard({ project }: { project: Project }) {
                 <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-muted)]">
                   {copy.results}
                 </p>
+                {copy.callout && (
+                  <p className="mt-3 text-sm font-semibold text-[var(--ink)]">
+                    {copy.callout}
+                  </p>
+                )}
               </div>
             </div>
           </div>
