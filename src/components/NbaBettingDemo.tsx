@@ -1199,12 +1199,12 @@ export function NbaBettingDemo() {
             </div>
             <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
               <p className="text-xs font-semibold text-[var(--ink)]">
-                Lineup-Aware Pricing
+                5 Seasons, 115,000+ Game Logs
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
-                Redistributes all 240 team minutes when starters sit and filters
-                out short-term shooting luck before comparing against sportsbook
-                odds.
+                Trained on over 115,000 NBA player-games across five seasons
+                using 41 custom features, from team pace and travel fatigue to
+                opponent defense.
               </p>
             </div>
             <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
