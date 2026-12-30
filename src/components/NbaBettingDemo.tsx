@@ -12,6 +12,13 @@ interface DkLine {
   game_date: string;
 }
 
+interface ModelProjection {
+  pts: number;
+  ast: number;
+  fair_line_pts?: number;
+  fair_line_ast?: number;
+}
+
 interface RosterPlayer {
   id: number;
   name: string;
@@ -24,7 +31,8 @@ interface RosterPlayer {
   l5_pts: number;
   xpts_l5: number;
   shooting_luck_l5: number;
-  models: Record<string, { pts: number; ast: number }>;
+  replacement_weights?: Record<string, number>;
+  models: Record<string, ModelProjection>;
   dk_pts: DkLine | null;
   dk_ast: DkLine | null;
 }
@@ -885,41 +893,67 @@ export function NbaBettingDemo() {
 
   const projections = useMemo(() => {
     if (!team) return [];
-    const active = team.roster.filter((p) => !outIds.includes(p.id));
-    const missingUsage = team.roster
-      .filter((p) => outIds.includes(p.id))
-      .reduce((acc, p) => acc + p.usage, 0);
+    const outSet = new Set(outIds);
+    const active = team.roster.filter((p) => !outSet.has(p.id));
+    const ruledOut = team.roster.filter((p) => outSet.has(p.id));
+    const missingUsage = ruledOut.reduce((acc, p) => acc + p.usage, 0);
 
     const mins = new Map<number, number>();
     for (const p of team.roster) {
-      mins.set(p.id, outIds.includes(p.id) ? 0 : p.base_min);
+      mins.set(p.id, outSet.has(p.id) ? 0 : p.base_min);
     }
 
+    // Step 1: Distribute each ruled-out player's minutes using Stage B stint-derived replacement_weights
+    // (falling back to role weights 1.0 starter / 1.35 bench when weights are missing)
     const CAP = 42.0;
-    let remaining =
-      240.0 - active.reduce((acc, p) => acc + (mins.get(p.id) ?? 0), 0);
+    for (const outP of ruledOut) {
+      const freed = outP.base_min;
+      if (freed <= 0 || active.length === 0) continue;
 
-    for (let iter = 0; iter < 6 && Math.abs(remaining) > 0.01; iter++) {
+      const rawWeights = active.map((p) => outP.replacement_weights?.[String(p.id)] ?? 0);
+      const stintSum = rawWeights.reduce((a, b) => a + b, 0);
+      const weights =
+        stintSum > 1e-6
+          ? rawWeights
+          : active.map((p) => (p.starter ? 1.0 : 1.35));
+      const wSum = weights.reduce((a, b) => a + b, 0);
+
+      for (let i = 0; i < active.length; i++) {
+        const p = active[i];
+        mins.set(p.id, (mins.get(p.id) ?? 0) + (freed * weights[i]) / wSum);
+      }
+    }
+
+    // Step 2: Water-filling pass to enforce 42.0-min cap while conserving exact 240.0 team minutes
+    for (let iter = 0; iter < 6; iter++) {
+      let overflow = 0;
+      for (const p of active) {
+        const curr = mins.get(p.id) ?? 0;
+        if (curr > CAP) {
+          overflow += curr - CAP;
+          mins.set(p.id, CAP);
+        }
+      }
+      const totalNow = active.reduce((acc, p) => acc + (mins.get(p.id) ?? 0), 0);
+      const remaining = 240.0 - totalNow;
+      if (Math.abs(remaining) <= 0.01 && overflow <= 0.01) break;
+
       const eligible = active.filter((p) => (mins.get(p.id) ?? 0) < CAP - 0.01);
       if (eligible.length === 0) break;
       const weightSum = eligible.reduce((acc, p) => acc + (p.starter ? 1.0 : 1.35), 0);
-      let absorbed = 0;
       for (const p of eligible) {
         const curr = mins.get(p.id) ?? 0;
         const w = p.starter ? 1.0 : 1.35;
-        const next = Math.min(CAP, curr + (remaining * w) / weightSum);
-        absorbed += next - curr;
-        mins.set(p.id, next);
+        mins.set(p.id, Math.min(CAP, curr + (remaining * w) / weightSum));
       }
-      remaining -= absorbed;
     }
 
     const activeUsageSum = active.reduce((acc, p) => acc + p.usage, 0);
 
     return team.roster.map((p) => {
-      const isOut = outIds.includes(p.id);
+      const isOut = outSet.has(p.id);
       const projMin = mins.get(p.id) ?? 0;
-      const basePred =
+      const basePred: ModelProjection =
         p.models[modelId] ?? p.models["v2.1_ensemble"] ?? { pts: 0, ast: 0 };
       const minRatio = p.base_min > 0 ? projMin / p.base_min : 0;
       const usageBoost =
@@ -936,7 +970,13 @@ export function NbaBettingDemo() {
 
       const deltaPts = isOut ? 0 : projPts - healthyPts;
       const deltaAst = isOut ? 0 : projAst - healthyAst;
-      const fairPtsLine = isOut ? 0 : Math.round(projPts * 2) / 2;
+
+      // Use true Negative Binomial 50/50 median (fair_line_pts), scaled proportionally by projPts / basePred.pts
+      const fairPtsLine = isOut
+        ? 0
+        : basePred.fair_line_pts != null && basePred.pts > 0
+          ? Math.round(basePred.fair_line_pts * (projPts / basePred.pts) * 2) / 2
+          : Math.round(projPts * 2) / 2;
 
       return {
         ...p,
