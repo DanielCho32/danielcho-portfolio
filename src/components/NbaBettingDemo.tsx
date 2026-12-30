@@ -1134,9 +1134,8 @@ export function NbaBettingDemo() {
             <strong className="text-[var(--ink)]">What this does:</strong>{" "}
             Predicts how many points and assists NBA players will score tonight
             and compares those forecasts against real DraftKings betting lines.
-            Whenever the model spots a meaningful edge (4%–18% expected value),
-            where its projected probability beats the sportsbook&apos;s odds, it
-            automatically logs a pre-game paper bet. DraftKings builds a ~4.5%
+            Whenever the model spots a meaningful edge (where its projected probability beats 		    the sportsbook&apos;s odds), it
+            automatically logs a pre-game paper bet. DraftKings has a built-in ~4.5%
             house edge into every line, so randomly guessing Over/Under averages
             −4.5% ROI.
           </p>

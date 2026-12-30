@@ -11,7 +11,10 @@ function ProjectCard({ project }: { project: Project }) {
   const copy = depth === "summary" ? project.summary : project.technical;
 
   return (
-    <article className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+    <article
+      id={project.id}
+      className="scroll-mt-20 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6"
+    >
       <div className="grid gap-7 lg:grid-cols-[0.84fr_1.35fr] lg:items-start">
         {/* Left: Structured write-up with Summary / Technical toggle */}
         <div className="flex h-full flex-col justify-between">

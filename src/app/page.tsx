@@ -86,8 +86,8 @@ export default function HomePage() {
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             {portfolio.projects.map((project) => (
               <Link
-                key={project.title}
-                href="/projects"
+                key={project.id}
+                href={`/projects#${project.id}`}
                 className="group flex flex-col justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--accent)]"
               >
                 <div>

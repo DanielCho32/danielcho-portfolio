@@ -7,6 +7,7 @@ export interface ProjectWriteup {
 }
 
 export interface Project {
+  id: string;
   title: string;
   shortSummary: string;
   summary: ProjectWriteup;
@@ -136,18 +137,19 @@ export const portfolio = {
 
   projects: [
     {
+      id: "nba-prop-engine",
       title: "NBA Prop Engine",
       shortSummary:
         "A lineup-aware forecasting engine that predicts NBA player points and assists and tracks live pre-game paper bets against DraftKings lines.",
       summary: {
         intro:
-          "I follow the NBA closely and wanted to see if a disciplined statistical model could beat sportsbook player props over time. Standard averages miss how much a single injury reshapes a team's rotation, and they overreact to lucky 5-game shooting streaks—so I built an engine to price points and assists from the ground up.",
+          "Sportsbooks spend millions pricing NBA player props with the best models in the world, and since I also enjoy the NBA, I wanted to see how close a solo, custom-built model could get to the models sportsbooks use, and whether it could find edge over an entire season. Simple baseline projections (like the last 5 games or season averages) miss how much of short-term streaks are just variance and how injuries reshape a team’s rotation. To address those gaps, I built an engine from the ground up to price points and assists.",
         pipelineTitle: "Dataset and pipeline",
         pipeline:
-          "The pipeline pulls five seasons of NBA game logs (115,000+ player-games) and builds 41 pre-game features using only information available before tip-off. When a starter is ruled out, it redistributes the team's 240 total minutes to their real positional backups based on historical lineup stints, then compares predicted probabilities against live DraftKings lines twice a day.",
+          "Using five seasons of NBA game logs (115,000+ player-games), the model constructs 41 pre-game features using only information available before tip-off. When a starter is ruled out, it redistributes the team's 240 total minutes to their real positional backups based on historical lineup stints, then compares predicted probabilities against live DraftKings lines twice a day.",
         resultsTitle: "Development results",
         results:
-          "On 9,552 unseen 2026–27 games, the current ensemble averages 4.48 points error and 1.32 assists error, outperforming both linear baselines and DraftKings' implied probability calibration on live paper bets. This project is ongoing—I'm actively monitoring daily paper-bet performance and archiving full DraftKings prop slates to backtest future model versions.",
+          "On 9,552 unseen 2026–27 games, the current ensemble averages 4.48 points error and 1.32 assists error, outperforming both linear baselines and DraftKings' implied probability calibration on live paper bets. This project is ongoing, which means I'm actively monitoring daily paper-bet performance and archiving full DraftKings prop slates to backtest future iterations. **Please see below for an overview of the project!**",
       },
       technical: {
         intro:
@@ -166,6 +168,7 @@ export const portfolio = {
       githubUrl: "https://github.com/DanielCho32/NBA-Prop-Engine",
     },
     {
+      id: "options-pricing-calculator",
       title: "Options Pricing Calculator",
       shortSummary:
         "An interactive pricing tool comparing Black-Scholes and binomial models for European and American options, with live Greeks and volatility surfaces.",
