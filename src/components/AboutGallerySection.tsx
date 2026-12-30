@@ -146,7 +146,7 @@ export function AboutGallerySection() {
       id="about"
       className="no-print scroll-mt-16 border-t border-[var(--border)] py-14"
     >
-      <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+      <h2 className="font-display text-2xl font-medium tracking-[-0.015em] text-[var(--ink)]">
         {portfolio.about.heading}
       </h2>
 
@@ -186,7 +186,7 @@ export function AboutGallerySection() {
 
                 <div className="p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--ink-faint)]">
+                    <span className="font-mono-clean text-[11px] font-medium uppercase tracking-wider text-[var(--accent)]">
                       {album.category}
                     </span>
                     <span className="font-mono-clean text-[11px] text-[var(--ink-faint)] tabular-nums">
@@ -251,9 +251,14 @@ export function AboutGallerySection() {
                   >
                     <PhotoFrame src={photo.src} alt={photo.label} />
                     <figcaption className="px-3 py-2.5">
-                      <p className="text-sm font-medium text-[var(--ink)]">
-                        {photo.label}
-                      </p>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p className="text-sm font-medium text-[var(--ink)]">
+                          {photo.label}
+                        </p>
+                        <span className="font-mono-clean text-[11px] text-[var(--ink-faint)] tabular-nums">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                      </div>
                       {photo.note && (
                         <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
                           {photo.note}

@@ -2,28 +2,29 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Darkroom Silver — Archival cotton light & silver-gelatin charcoal dark with tungsten copper accent */
 :root {
-  --bg: #ffffff;
-  --bg-subtle: #f8fafc;
+  --bg: #faf9f6;
+  --bg-subtle: #f2efe9;
   --surface: #ffffff;
-  --ink: #0f172a;
-  --ink-muted: #475569;
-  --ink-faint: #526071;
-  --border: #e2e8f0;
-  --accent: #1d4ed8;
-  --accent-soft: #eff6ff;
+  --ink: #141311;
+  --ink-muted: #4c4a45;
+  --ink-faint: #68645c;
+  --border: #e2dfd8;
+  --accent: #8c4a1c;
+  --accent-soft: #f5e6d8;
 }
 
 .dark {
-  --bg: #0b0d10;
-  --bg-subtle: #111418;
-  --surface: #14181e;
-  --ink: #f8fafc;
-  --ink-muted: #cbd5e1;
-  --ink-faint: #94a3b8;
-  --border: #232a34;
-  --accent: #60a5fa;
-  --accent-soft: #172554;
+  --bg: #0c0c0b;
+  --bg-subtle: #111110;
+  --surface: #151513;
+  --ink: #efede8;
+  --ink-muted: #c2bfb8;
+  --ink-faint: #949088;
+  --border: #262522;
+  --accent: #d48952;
+  --accent-soft: #2b1d12;
 }
 
 @layer base {
@@ -74,6 +75,15 @@
     background-color: var(--accent-soft);
     color: var(--ink);
   }
+}
+
+.font-display {
+  font-family:
+    var(--font-display),
+    Georgia,
+    "Iowan Old Style",
+    "Times New Roman",
+    serif;
 }
 
 .font-mono-clean {

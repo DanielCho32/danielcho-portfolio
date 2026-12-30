@@ -15,11 +15,11 @@ export default function HomePage() {
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-6">
         {/* Hero */}
-        <section className="py-14 sm:py-20">
-          <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
+        <section className="py-16 sm:py-24">
+          <h1 className="font-display text-4xl font-medium tracking-[-0.02em] text-[var(--ink)] sm:text-5xl">
             {portfolio.person.name}
           </h1>
-          <p className="mt-2 text-base font-medium text-[var(--ink-muted)] sm:text-lg">
+          <p className="mt-2.5 text-base font-normal text-[var(--ink-muted)] sm:text-lg">
             {portfolio.person.role}
           </p>
 
@@ -86,7 +86,7 @@ export default function HomePage() {
         >
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <div>
-              <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+              <h2 className="font-display text-2xl font-medium tracking-[-0.015em] text-[var(--ink)]">
                 Projects
               </h2>
               <p className="mt-1 max-w-[65ch] text-sm text-[var(--ink-muted)]">
@@ -111,15 +111,15 @@ export default function HomePage() {
                 className="group flex flex-col justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--accent)]"
               >
                 <div>
-                  <div className="flex items-center justify-between text-xs text-[var(--ink-faint)]">
-                    <span className="font-medium uppercase tracking-wider">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-mono-clean font-medium uppercase tracking-wider text-[var(--accent)]">
                       {project.category}
                     </span>
-                    <span className="font-mono-clean tabular-nums">
+                    <span className="font-mono-clean text-[var(--ink-faint)] tabular-nums">
                       {project.year}
                     </span>
                   </div>
-                  <h3 className="mt-1.5 text-base font-semibold text-[var(--ink)] group-hover:text-[var(--accent)]">
+                  <h3 className="font-display mt-2 text-xl font-medium tracking-[-0.01em] text-[var(--ink)] transition-colors group-hover:text-[var(--accent)]">
                     {project.title}
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">

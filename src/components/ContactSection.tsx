@@ -57,7 +57,7 @@ export function ContactSection() {
       id="contact"
       className="no-print scroll-mt-16 border-t border-[var(--border)] py-14"
     >
-      <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+      <h2 className="font-display text-2xl font-medium tracking-[-0.015em] text-[var(--ink)]">
         Contact
       </h2>
       <p className="mt-2.5 max-w-[65ch] text-sm leading-relaxed text-[var(--ink-muted)]">

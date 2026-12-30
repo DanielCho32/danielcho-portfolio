@@ -26,7 +26,7 @@ export default function ProjectsPage() {
             Back to Home
           </Link>
 
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
+          <h1 className="font-display mt-4 text-4xl font-medium tracking-[-0.02em] text-[var(--ink)] sm:text-5xl">
             Projects
           </h1>
           <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-[var(--ink-muted)]">

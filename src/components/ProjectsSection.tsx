@@ -20,12 +20,14 @@ function ProjectCard({ project }: { project: Project }) {
         <div className="flex h-full flex-col justify-between">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs text-[var(--ink-faint)]">
-                <span className="font-medium uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-xs">
+                <span className="font-mono-clean font-medium uppercase tracking-wider text-[var(--accent)]">
                   {project.category}
                 </span>
-                <span>·</span>
-                <span className="font-mono-clean">{project.year}</span>
+                <span className="text-[var(--ink-faint)]">·</span>
+                <span className="font-mono-clean text-[var(--ink-faint)] tabular-nums">
+                  {project.year}
+                </span>
               </div>
 
               <div className="inline-flex rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] p-0.5 text-[11px]">
@@ -54,7 +56,7 @@ function ProjectCard({ project }: { project: Project }) {
               </div>
             </div>
 
-            <h3 className="mt-2 text-xl font-semibold tracking-tight text-[var(--ink)]">
+            <h3 className="font-display mt-2 text-2xl font-medium tracking-[-0.015em] text-[var(--ink)]">
               {project.title}
             </h3>
 

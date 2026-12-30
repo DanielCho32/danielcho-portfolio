@@ -36,7 +36,7 @@ export function ResumeSection() {
       className="scroll-mt-16 border-t border-[var(--border)] py-14"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+        <h2 className="font-display text-2xl font-medium tracking-[-0.015em] text-[var(--ink)]">
           Experience
         </h2>
 
@@ -99,7 +99,7 @@ export function ResumeSection() {
 
       {/* Education */}
       <div className="mt-12 border-t border-[var(--border)] pt-10">
-        <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+        <h2 className="font-display text-2xl font-medium tracking-[-0.015em] text-[var(--ink)]">
           Education
         </h2>
 
@@ -142,7 +142,7 @@ export function ResumeSection() {
 
       {/* Skills & Certifications */}
       <div className="mt-12 border-t border-[var(--border)] pt-10">
-        <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+        <h2 className="font-display text-2xl font-medium tracking-[-0.015em] text-[var(--ink)]">
           Skills &amp; Certifications
         </h2>
 
