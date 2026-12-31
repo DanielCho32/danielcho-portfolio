@@ -1579,7 +1579,7 @@ export function NbaBettingDemo() {
             <div
               role="tablist"
               aria-label="Interactive model tools"
-              className="flex flex-wrap gap-1.5"
+              className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs"
             >
               {(
                 [
@@ -1600,9 +1600,9 @@ export function NbaBettingDemo() {
                   role="tab"
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className={`min-h-[36px] cursor-pointer rounded-md px-2.5 py-1 font-medium transition-colors sm:min-h-0 ${
+                  className={`min-h-[34px] cursor-pointer rounded px-3 py-1 font-medium transition-colors sm:min-h-0 ${
                     tab === t.id
-                      ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                      ? "bg-[var(--ink)] text-[var(--bg)]"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                   }`}
                 >

@@ -7,7 +7,7 @@ import { portfolio } from "@/data/portfolio";
 import { ThemeToggle } from "./ThemeToggle";
 
 const navItems = [
-  { label: "Projects", href: "/projects", sectionId: null },
+  { label: "Projects", href: "/projects", sectionId: "projects" },
   { label: "Experience", href: "/#experience", sectionId: "experience" },
   { label: "About", href: "/#about", sectionId: "about" },
   { label: "Contact", href: "/#contact", sectionId: "contact" },
@@ -27,7 +27,7 @@ export function Navbar() {
       return;
     }
 
-    const sectionIds = ["experience", "about", "contact"];
+    const sectionIds = ["projects", "experience", "about", "contact"];
     const updateActive = () => {
       if (window.scrollY < 140) {
         setActiveSection(null);

@@ -168,7 +168,7 @@ export function AboutGallerySection() {
         {portfolio.about.heading}
       </h2>
 
-      <div className="mt-4 max-w-[65ch] space-y-3.5 text-[15px] leading-relaxed text-[var(--ink-muted)]">
+      <div className="mt-4 max-w-3xl space-y-3.5 text-[15px] leading-relaxed text-[var(--ink-muted)]">
         {portfolio.about.paragraphs.map((p, idx) => (
           <p key={idx}>{p}</p>
         ))}
