@@ -2059,14 +2059,8 @@ export function NbaBettingDemo() {
 
               {rotationInjuries.list.length > 0 && (
                 <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[11px] text-[var(--ink-faint)]">
-                  <span className="inline-flex shrink-0 items-center gap-1.5 font-mono-clean uppercase tracking-wider text-[var(--ink-muted)]">
-                    {espnStatus === "live" && (
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rounded-full bg-[var(--positive)] shadow-[0_0_6px_rgba(91,185,140,0.85)]"
-                      />
-                    )}
-                    {espnStatus === "live" ? "Live ESPN:" : "Injuries:"}
+                  <span className="shrink-0 font-mono-clean uppercase tracking-wider text-[var(--ink-muted)]">
+                    {espnStatus === "live" ? "Injuries (ESPN):" : "Injuries:"}
                   </span>
                   {rotationInjuries.list.map((inj, i) => {
                     const isOutStatus = inj.status.toLowerCase() === "out";
