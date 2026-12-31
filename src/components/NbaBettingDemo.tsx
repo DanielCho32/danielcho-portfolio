@@ -755,6 +755,7 @@ export function NbaBettingDemo() {
 
   const [mode, setMode] = useState<"overview" | "interactive">("overview");
   const [tab, setTab] = useState<"sandbox" | "picks">("sandbox");
+  const [sandboxPropStat, setSandboxPropStat] = useState<"pts" | "ast">("pts");
   const [showModelPerformance, setShowModelPerformance] = useState(false);
   const [teamCode, setTeamCode] = useState("HOU");
   const [oppCode, setOppCode] = useState("LAL");
@@ -1091,7 +1092,14 @@ export function NbaBettingDemo() {
       const activeUsageSum = active.reduce((acc, p) => acc + p.usage, 0);
       const outMap = new Map<
         number,
-        { isOut: boolean; projMin: number; projPts: number; projAst: number; fairPtsLine: number }
+        {
+          isOut: boolean;
+          projMin: number;
+          projPts: number;
+          projAst: number;
+          fairPtsLine: number;
+          fairAstLine: number;
+        }
       >();
 
       for (const p of team.roster) {
@@ -1119,7 +1127,20 @@ export function NbaBettingDemo() {
             ? Math.round(basePred.fair_line_pts * (projPts / basePred.pts) * 2) / 2
             : Math.round(projPts * 2) / 2;
 
-        outMap.set(p.id, { isOut, projMin, projPts, projAst, fairPtsLine });
+        const fairAstLine = isOut
+          ? 0
+          : basePred.fair_line_ast != null && basePred.ast > 0
+            ? Math.round(basePred.fair_line_ast * (projAst / basePred.ast) * 2) / 2
+            : Math.round(projAst * 2) / 2;
+
+        outMap.set(p.id, {
+          isOut,
+          projMin,
+          projPts,
+          projAst,
+          fairPtsLine,
+          fairAstLine,
+        });
       }
 
       return outMap;
@@ -1142,6 +1163,7 @@ export function NbaBettingDemo() {
         projAst: curr.projAst,
         deltaAst: curr.isOut ? 0 : curr.projAst - base.projAst,
         fairPtsLine: curr.fairPtsLine,
+        fairAstLine: curr.fairAstLine,
       };
     });
   }, [team, outIds, baseInactiveSet, modelId, matchupContext.mult]);
@@ -1973,21 +1995,44 @@ export function NbaBettingDemo() {
               </p>
 
               {rotationInjuries.list.length > 0 && (
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--accent-soft)] px-3 py-2 text-xs text-[var(--ink)]">
-                  <span>
-                    <strong className="font-medium">Rotation injuries:</strong>{" "}
-                    {rotationInjuries.list
-                      .map(
-                        (inj) =>
-                          `${initialLastName(inj.name)} (${inj.status}${
-                            inj.reason ? ` — ${inj.reason}` : ""
-                          })`
-                      )
-                      .join(" · ")}
-                  </span>
-                  <span className="inline-flex shrink-0 items-center gap-1.5 font-mono-clean text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-                    {espnStatus === "live" ? "Live ESPN" : "Snapshot injuries"}
-                  </span>
+                <div className="mt-2.5 rounded-md bg-[var(--accent-soft)] px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-clean text-[11px] font-medium uppercase tracking-wider text-[var(--accent)]">
+                      Rotation injuries
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 font-mono-clean text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                      {espnStatus === "live" && (
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-[var(--positive)] shadow-[0_0_6px_rgba(91,185,140,0.85)]"
+                        />
+                      )}
+                      {espnStatus === "live" ? "Live ESPN" : "Snapshot injuries"}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                    {rotationInjuries.list.map((inj) => {
+                      const isOutStatus = inj.status.toLowerCase() === "out";
+                      return (
+                        <span
+                          key={inj.playerId}
+                          className={
+                            isOutStatus
+                              ? "text-[var(--ink)]"
+                              : "text-[var(--ink-muted)]"
+                          }
+                        >
+                          <span className="font-medium">
+                            {initialLastName(inj.name)}
+                          </span>{" "}
+                          <span className="text-[11px] text-[var(--ink-faint)]">
+                            ({inj.status}
+                            {inj.reason ? ` · ${inj.reason}` : ""})
+                          </span>
+                        </span>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
@@ -2055,8 +2100,38 @@ export function NbaBettingDemo() {
               </div>
 
               <div className="mt-3 overflow-x-auto rounded-md bg-[var(--surface)]">
-                <div className="border-b border-[var(--border)] px-2.5 py-1 text-right font-mono-clean text-[11px] text-[var(--ink-faint)] sm:hidden">
-                  Swipe table →
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-2.5 py-1.5">
+                  <span className="font-mono-clean text-[11px] text-[var(--ink-faint)]">
+                    <span className="sm:hidden">Swipe table → · </span>
+                    Comparing{" "}
+                    {sandboxPropStat === "pts" ? "Points" : "Assists"} Fair / DK
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="Prop line stat"
+                    className="inline-flex rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] p-0.5 text-[11px]"
+                  >
+                    {(
+                      [
+                        { id: "pts", label: "PTS Lines" },
+                        { id: "ast", label: "AST Lines" },
+                      ] as const
+                    ).map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        aria-pressed={sandboxPropStat === s.id}
+                        onClick={() => setSandboxPropStat(s.id)}
+                        className={`min-h-[30px] cursor-pointer rounded px-2 py-0.5 font-medium transition-colors sm:min-h-0 ${
+                          sandboxPropStat === s.id
+                            ? "bg-[var(--ink)] text-[var(--bg)]"
+                            : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                        }`}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <table className="w-full text-left text-xs">
                   <thead>
@@ -2066,14 +2141,24 @@ export function NbaBettingDemo() {
                       <th className="px-2 py-1.5 text-right font-medium">PTS</th>
                       <th className="px-2 py-1.5 text-right font-medium">AST</th>
                       <th className="px-2.5 py-1.5 text-right font-medium">
-                        {isCustomVsSnapshot ? "Fair Line" : "Fair / DK"}
+                        {sandboxPropStat === "pts"
+                          ? isCustomVsSnapshot
+                            ? "PTS Fair"
+                            : "PTS Fair / DK"
+                          : isCustomVsSnapshot
+                            ? "AST Fair"
+                            : "AST Fair / DK"}
                       </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px] tabular-nums">
                     {projections.map((p) => {
-                      const dk = p.dk_pts;
-                      const diff = dk ? p.projPts - dk.line : null;
+                      const isPts = sandboxPropStat === "pts";
+                      const dk = isPts ? p.dk_pts : p.dk_ast;
+                      const activeProj = isPts ? p.projPts : p.projAst;
+                      const activeFair = isPts ? p.fairPtsLine : p.fairAstLine;
+                      const diff = dk ? activeProj - dk.line : null;
+                      const edgeThreshold = isPts ? 1.5 : 0.7;
                       const injMatch = rotationInjuries.list.find(
                         (inj) => inj.playerId === p.id
                       );
@@ -2107,7 +2192,13 @@ export function NbaBettingDemo() {
                             {p.projMin.toFixed(1)}
                             {showInjuryDeltas && !p.isOut && formatDelta(p.deltaMin)}
                           </td>
-                          <td className="px-2 py-1.5 text-right whitespace-nowrap font-medium text-[var(--ink)]">
+                          <td
+                            className={`px-2 py-1.5 text-right whitespace-nowrap ${
+                              isPts
+                                ? "font-medium text-[var(--ink)]"
+                                : "text-[var(--ink-muted)]"
+                            }`}
+                          >
                             {p.isOut ? (
                               "—"
                             ) : (
@@ -2117,7 +2208,13 @@ export function NbaBettingDemo() {
                               </>
                             )}
                           </td>
-                          <td className="px-2 py-1.5 text-right whitespace-nowrap text-[var(--ink-muted)]">
+                          <td
+                            className={`px-2 py-1.5 text-right whitespace-nowrap ${
+                              !isPts
+                                ? "font-medium text-[var(--ink)]"
+                                : "text-[var(--ink-muted)]"
+                            }`}
+                          >
                             {p.isOut ? (
                               "—"
                             ) : (
@@ -2132,12 +2229,13 @@ export function NbaBettingDemo() {
                               <span className="text-[var(--ink-faint)]">VOID</span>
                             ) : isCustomVsSnapshot ? (
                               <span className="text-[var(--accent)]">
-                                Fair {p.fairPtsLine.toFixed(1)}
+                                Fair {activeFair.toFixed(1)}
                               </span>
                             ) : dk ? (
                               <span
                                 className={
-                                  diff !== null && Math.abs(diff) >= 1.5
+                                  diff !== null &&
+                                  Math.abs(diff) >= edgeThreshold
                                     ? "font-medium text-[var(--positive)]"
                                     : "text-[var(--ink-muted)]"
                                 }
@@ -2147,7 +2245,7 @@ export function NbaBettingDemo() {
                               </span>
                             ) : (
                               <span className="text-[var(--blue)]">
-                                Fair {p.fairPtsLine.toFixed(1)}
+                                Fair {activeFair.toFixed(1)}
                               </span>
                             )}
                           </td>
