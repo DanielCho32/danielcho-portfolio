@@ -1517,34 +1517,6 @@ export function NbaBettingDemo() {
             )}
           </div>
 
-          {/* Compact non-redundant pipeline facts strip */}
-          <div className="grid gap-3 rounded-md bg-[var(--surface)] p-3 text-xs sm:grid-cols-3 sm:divide-x sm:divide-[var(--border)]">
-            <div className="sm:pr-3">
-              <p className="font-semibold text-[var(--ink)]">
-                Automated Twice Daily
-              </p>
-              <p className="mt-0.5 text-[var(--ink-muted)]">
-                Logs pre-tip lines at 6 PM ET and grades at 9 AM ET.
-              </p>
-            </div>
-            <div className="sm:px-3">
-              <p className="font-semibold text-[var(--ink)]">
-                115,000+ Game Logs
-              </p>
-              <p className="mt-0.5 text-[var(--ink-muted)]">
-                5 seasons, 41 pre-game features, zero look-ahead.
-              </p>
-            </div>
-            <div className="sm:pl-3">
-              <p className="font-semibold text-[var(--ink)]">
-                Visible Iteration
-              </p>
-              <p className="mt-0.5 text-[var(--ink-muted)]">
-                Every version (v1 → v2.1) stays tracked on the curve.
-              </p>
-            </div>
-          </div>
-
           {/* CTA into Interactive mode */}
           <div className="flex flex-col gap-3 rounded-md bg-[var(--surface)] px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <span className="min-w-0 flex-1 text-xs leading-relaxed text-[var(--ink-muted)]">

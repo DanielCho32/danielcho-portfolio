@@ -149,10 +149,10 @@ export const portfolio = {
           "As a math student and huge NBA fan, I wanted to see how close a solo, custom-built model could get to sportsbooks that spend millions pricing player props, and whether I could find a real edge over an entire season. Basic projections (like the last 5 games or season averages) miss how much of short-term streaks are just variance and how injuries reshape a team’s rotation. To address those gaps, I built an engine from the ground up to price points and assists.",
         pipelineTitle: "Dataset and pipeline",
         pipeline:
-          "Using five seasons of NBA game logs (115,000+ player-games), the model constructs 41 pre-game features using only information available before tip-off. When a starter is ruled out, it redistributes the team's 240 total minutes to their real positional backups based on historical lineup stints, then compares predicted probabilities against live DraftKings lines twice a day.",
+          "Using five seasons of NBA game logs (115,000+ player-games), the model constructs 41 pre-game features using only information available before tip-off. When a starter is ruled out, it redistributes the team's 240 total minutes to their real positional backups based on historical lineup stints, then runs automatically twice a day, logging pre-tip paper bets against live DraftKings lines at 6:00 PM ET and grading them at 9:00 AM ET the next morning.",
         resultsTitle: "Development results",
         results:
-          "On 9,552 unseen 2026–27 games, the current ensemble averages 4.48 points error and 1.32 assists error, outperforming both linear baselines and DraftKings' implied probability calibration on live paper bets. This project is ongoing, which means I'm actively monitoring daily paper-bet performance and archiving full DraftKings prop slates to backtest future iterations.",
+          "On 9,552 unseen 2026–27 games, the current ensemble averages 4.48 points error and 1.32 assists error, outperforming both linear baselines and DraftKings' implied probability calibration on live paper bets. This project is ongoing: I'm actively monitoring daily performance, keeping every model version (v1 through v2.1) logged on the profit curve so you can see how newer iterations improved, and archiving full DraftKings prop slates to backtest future models.",
         callout:
           "Please feel free to explore the live overview and interactive model alongside this write-up!",
       },
