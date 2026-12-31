@@ -2062,33 +2062,20 @@ export function NbaBettingDemo() {
                   <span className="shrink-0 font-mono-clean uppercase tracking-wider text-[var(--ink-muted)]">
                     {espnStatus === "live" ? "Injuries (ESPN):" : "Injuries:"}
                   </span>
-                  {rotationInjuries.list.map((inj, i) => {
-                    const isOutStatus = inj.status.toLowerCase() === "out";
-                    const shortStatus =
-                      inj.status.toLowerCase() === "day-to-day"
-                        ? "DTD"
-                        : inj.status;
-                    return (
-                      <span key={inj.playerId}>
-                        <span
-                          className={
-                            isOutStatus
-                              ? "font-medium text-[var(--ink-muted)]"
-                              : "text-[var(--ink-faint)]"
-                          }
-                        >
-                          {initialLastName(inj.name)}
-                        </span>{" "}
-                        <span>
-                          ({shortStatus}
-                          {inj.reason ? ` · ${inj.reason}` : ""})
-                        </span>
-                        {i < rotationInjuries.list.length - 1 && (
-                          <span className="ml-2.5 opacity-40">·</span>
-                        )}
+                  {rotationInjuries.list.map((inj, i) => (
+                    <span key={inj.playerId}>
+                      <span className="font-medium text-[var(--ink-muted)]">
+                        {initialLastName(inj.name)}
+                      </span>{" "}
+                      <span>
+                        ({inj.status}
+                        {inj.reason ? ` · ${inj.reason}` : ""})
                       </span>
-                    );
-                  })}
+                      {i < rotationInjuries.list.length - 1 && (
+                        <span className="ml-2.5 opacity-40">·</span>
+                      )}
+                    </span>
+                  ))}
                 </div>
               )}
 
