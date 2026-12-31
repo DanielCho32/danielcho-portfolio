@@ -65,7 +65,7 @@ export function Navbar() {
       >
         <Link
           href="/"
-          className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-sm font-semibold tracking-tight text-[var(--ink)] sm:min-h-0"
+          className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-sm font-semibold tracking-tight text-[var(--ink)] underline-offset-4 hover:underline sm:min-h-0"
         >
           {portfolio.person.name}
         </Link>

@@ -154,7 +154,7 @@ export const portfolio = {
         results:
           "On 9,552 unseen 2026–27 games, the current ensemble averages 4.48 points error and 1.32 assists error, outperforming both linear baselines and DraftKings' implied probability calibration on live paper bets. This project is ongoing, which means I'm actively monitoring daily paper-bet performance and archiving full DraftKings prop slates to backtest future iterations.",
         callout:
-          "Explore the live overview and interactive model alongside this write-up.",
+          "Please feel free to explore the live overview and interactive model alongside this write-up!",
       },
       technical: {
         intro:

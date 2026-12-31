@@ -46,9 +46,15 @@ export default function ProjectsPage() {
           </p>
           <a
             href="#top"
-            className="inline-flex min-h-[44px] items-center transition-colors hover:text-[var(--ink)] sm:min-h-0"
+            className="group inline-flex min-h-[44px] items-center gap-1 transition-colors hover:text-[var(--ink)] sm:min-h-0"
           >
-            Back to top ↑
+            Back to top
+            <span
+              aria-hidden="true"
+              className="inline-block transition-transform group-hover:-translate-y-0.5"
+            >
+              ↑
+            </span>
           </a>
         </div>
       </footer>

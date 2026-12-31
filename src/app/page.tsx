@@ -30,10 +30,13 @@ export default function HomePage() {
           <div className="mt-6 flex flex-wrap items-center gap-3 no-print">
             <Link
               href="/projects"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[var(--ink)] px-4 py-2 text-sm font-medium text-[var(--bg)] transition-opacity hover:opacity-90 sm:min-h-0"
+              className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[var(--ink)] px-4 py-2 text-sm font-medium text-[var(--bg)] transition-opacity hover:opacity-90 sm:min-h-0"
             >
               Explore Projects &amp; Demos
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight
+                className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </Link>
             {hasLinkedIn && (
               <a
@@ -154,9 +157,15 @@ export default function HomePage() {
           </p>
           <a
             href="#top"
-            className="inline-flex min-h-[44px] items-center transition-colors hover:text-[var(--ink)] sm:min-h-0"
+            className="group inline-flex min-h-[44px] items-center gap-1 transition-colors hover:text-[var(--ink)] sm:min-h-0"
           >
-            Back to top ↑
+            Back to top
+            <span
+              aria-hidden="true"
+              className="inline-block transition-transform group-hover:-translate-y-0.5"
+            >
+              ↑
+            </span>
           </a>
         </div>
       </footer>
