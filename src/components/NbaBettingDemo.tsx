@@ -2059,7 +2059,7 @@ export function NbaBettingDemo() {
 
               {rotationInjuries.list.length > 0 && (
                 <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[11px] text-[var(--ink-faint)]">
-                  <span className="shrink-0 font-mono-clean uppercase tracking-wider text-[var(--ink-muted)]">
+                  <span className="shrink-0 font-mono-clean font-semibold uppercase tracking-wider text-[var(--ink)]">
                     {espnStatus === "live" ? "Injuries (ESPN):" : "Injuries:"}
                   </span>
                   {rotationInjuries.list.map((inj, i) => (
