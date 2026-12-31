@@ -146,7 +146,7 @@ export const portfolio = {
         "A lineup-aware forecasting engine that predicts NBA player points and assists and tracks live pre-game paper bets against DraftKings lines.",
       summary: {
         intro:
-          "Sportsbooks spend millions pricing NBA player props with the best models in the world, and since I also enjoy the NBA, I wanted to see how close a solo, custom-built model could get to the models sportsbooks use, and whether it could find edge over an entire season. Simple baseline projections (like the last 5 games or season averages) miss how much of short-term streaks are just variance and how injuries reshape a team’s rotation. To address those gaps, I built an engine from the ground up to price points and assists.",
+          "As a math student and huge NBA fan, I wanted to see how close a solo, custom-built model could get to sportsbooks that spend millions pricing player props, and whether I could find a real edge over an entire season. Basic projections (like the last 5 games or season averages) miss how much of short-term streaks are just variance and how injuries reshape a team’s rotation. To address those gaps, I built an engine from the ground up to price points and assists.",
         pipelineTitle: "Dataset and pipeline",
         pipeline:
           "Using five seasons of NBA game logs (115,000+ player-games), the model constructs 41 pre-game features using only information available before tip-off. When a starter is ruled out, it redistributes the team's 240 total minutes to their real positional backups based on historical lineup stints, then compares predicted probabilities against live DraftKings lines twice a day.",
