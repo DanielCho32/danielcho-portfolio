@@ -271,9 +271,7 @@ function FacePhotoOverlay({
   faceData: ExportedFace;
   showRaw: boolean;
 }) {
-  const { roi } = faceData;
-  const cellW = roi.w / 3;
-  const cellH = roi.h / 3;
+  const cell = 100 / 3;
 
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[235px] overflow-hidden rounded-md border border-[var(--border)] bg-[#0b0d11]">
@@ -287,89 +285,86 @@ function FacePhotoOverlay({
         viewBox="0 0 100 100"
         className="pointer-events-none absolute inset-0 h-full w-full"
       >
-        {/* 3x3 grid border */}
-        <rect
-          x={roi.x * 100}
-          y={roi.y * 100}
-          width={roi.w * 100}
-          height={roi.h * 100}
-          fill="none"
-          stroke="rgba(255,255,255,0.78)"
-          strokeWidth="0.8"
-        />
+        {/* Subtle 3x3 hairline dividers */}
         {[1, 2].map((k) => (
           <g key={k}>
             <line
-              x1={(roi.x + k * cellW) * 100}
-              y1={roi.y * 100}
-              x2={(roi.x + k * cellW) * 100}
-              y2={(roi.y + roi.h) * 100}
-              stroke="rgba(255,255,255,0.45)"
-              strokeWidth="0.5"
+              x1={k * cell}
+              y1={0}
+              x2={k * cell}
+              y2={100}
+              stroke="rgba(255,255,255,0.22)"
+              strokeWidth="0.45"
             />
             <line
-              x1={roi.x * 100}
-              y1={(roi.y + k * cellH) * 100}
-              x2={(roi.x + roi.w) * 100}
-              y2={(roi.y + k * cellH) * 100}
-              stroke="rgba(255,255,255,0.45)"
-              strokeWidth="0.5"
+              x1={0}
+              y1={k * cell}
+              x2={100}
+              y2={k * cell}
+              stroke="rgba(255,255,255,0.22)"
+              strokeWidth="0.45"
             />
           </g>
         ))}
 
         {/* Logo-safe annular sampling ring on center cell */}
         <circle
-          cx={(roi.x + 1.5 * cellW) * 100}
-          cy={(roi.y + 1.5 * cellH) * 100}
-          r={cellW * 32}
+          cx={50}
+          cy={50}
+          r={10.8}
           fill="none"
-          stroke="rgba(255,255,255,0.7)"
-          strokeDasharray="1.8 1.4"
+          stroke="rgba(255,255,255,0.68)"
+          strokeDasharray="1.8 1.5"
           strokeWidth="0.65"
         />
 
-        {/* Per-sticker prediction badges */}
+        {/* Centered per-sticker prediction pills */}
         {faceData.stickers.map((st, idx) => {
           const row = Math.floor(idx / 3);
           const col = idx % 3;
-          const x = (roi.x + col * cellW) * 100;
-          const y = (roi.y + row * cellH) * 100;
+          const x = col * cell;
+          const y = row * cell;
+          const cx = x + cell / 2;
           const faceChar = showRaw ? st.rawFace : st.decodedFace;
           const letter = COLOR_LETTER[faceChar] || faceChar;
           const confPct = Math.round(st.top1.prob * 100);
+          const label = st.isCenter ? letter : `${letter} ${confPct}%`;
+          const pillW = st.isCenter ? 9.5 : 22.5;
+          const pillH = 7.4;
+          const pillY = y + cell - pillH - 2.6;
 
           return (
             <g key={st.id}>
               {st.repaired && (
                 <rect
-                  x={x + 0.8}
-                  y={y + 0.8}
-                  width={cellW * 100 - 1.6}
-                  height={cellH * 100 - 1.6}
+                  x={x + 1.1}
+                  y={y + 1.1}
+                  width={cell - 2.2}
+                  height={cell - 2.2}
                   fill="none"
                   stroke={showRaw ? "#ef4444" : "#22c55e"}
-                  strokeWidth="1.5"
-                  rx="1.2"
+                  strokeWidth="1.6"
+                  rx="2.0"
                 />
               )}
               <rect
-                x={x + 1.6}
-                y={y + cellH * 100 - 7.8}
-                width={st.repaired ? 14.5 : 12.2}
-                height="6.4"
-                rx="1.5"
+                x={cx - pillW / 2}
+                y={pillY}
+                width={pillW}
+                height={pillH}
+                rx="2.0"
                 fill="rgba(11, 13, 17, 0.82)"
               />
               <text
-                x={x + 2.7}
-                y={y + cellH * 100 - 3.3}
+                x={cx}
+                y={pillY + 5.15}
+                textAnchor="middle"
                 fill={st.repaired ? (showRaw ? "#fca5a5" : "#86efac") : "#f8fafc"}
-                fontSize="4.1"
+                fontSize="4.2"
                 fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                 fontWeight="700"
               >
-                {st.isCenter ? letter : `${letter} ${confPct}%`}
+                {label}
               </text>
             </g>
           );

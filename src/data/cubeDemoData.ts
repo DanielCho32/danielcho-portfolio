@@ -74,7 +74,7 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
     "repairedCount": 0,
     "repairedStickers": [],
     "confidenceMargin": 23.0,
-    "solveMs": 9.7,
+    "solveMs": 15.0,
     "moveCount": 19,
     "verified": true,
     "moves": [
@@ -1372,7 +1372,7 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
       }
     ],
     "confidenceMargin": 8.11,
-    "solveMs": 7.1,
+    "solveMs": 7.0,
     "moveCount": 20,
     "verified": true,
     "moves": [
