@@ -278,7 +278,7 @@ export const portfolio = {
     heading: "About me",
     paragraphs: [
       "Hi! I'm Daniel, I'm studying Mathematics at the University of Waterloo and enjoy working with data, machine learning, and quantitative modelling.",
-      "Outside of school, I enjoy photography as a creative outlet and shoot 35mm film whenever I travel or wander around the city. I also like baking and following the NBA. Click any of the albums below to look through a few snapshots.",
+      "Outside of school, I enjoy photography as a creative outlet and shoot 35mm film whenever I travel or wander around the city. I also like baking and following the NBA. Click the album below to look through a few snapshots.",
     ],
     albums: [
       {
@@ -317,49 +317,6 @@ export const portfolio = {
             src: "/photos/chicago/concert-red.webp",
             label: "Soldier Field Stadium",
             note: "Pyrotechnics at the Kanye West concert",
-          },
-        ],
-      },
-      {
-        id: "toronto",
-        title: "Toronto",
-        category: "35mm Film",
-        subtitle: "Around home & waterfront walks",
-        cover: "/photos/toronto/skyline.jpg",
-        photos: [
-          {
-            src: "/photos/toronto/skyline.jpg",
-            label: "Harbourfront",
-            note: "Golden hour along the lake",
-          },
-          {
-            src: "/photos/toronto/streetcar.jpg",
-            label: "Queen West",
-            note: "Streetcar on a rainy evening",
-          },
-          {
-            src: "/photos/toronto/park.jpg",
-            label: "Trinity Bellwoods",
-            note: "Weekend afternoon",
-          },
-        ],
-      },
-      {
-        id: "baking",
-        title: "From the Kitchen",
-        category: "Baking",
-        subtitle: "Breads, pastries & weekend bakes",
-        cover: "/photos/baking/bake-1.jpg",
-        photos: [
-          {
-            src: "/photos/baking/bake-1.jpg",
-            label: "Country sourdough",
-            note: "Weekend bake from scratch",
-          },
-          {
-            src: "/photos/baking/bake-2.jpg",
-            label: "Pastry batch",
-            note: "Testing out a new recipe",
           },
         ],
       },
