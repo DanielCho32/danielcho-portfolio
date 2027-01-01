@@ -1,7 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  CUBE_DEMO_SCANS,
+  type ExportedFace,
+  type ExportedScanPreset,
+} from "@/data/cubeDemoData";
 
+type TabKey = "inspector" | "benchmark";
+type PresetKey = "dim" | "normal";
 type SliceKey = "real_dim" | "real_neutral" | "synth_warm" | "synth_glare";
 
 interface StageRow {
@@ -79,52 +86,7 @@ const SLICES: Record<SliceKey, SliceData> = {
   },
 };
 
-// Interactive 4-move verified solve preview (showing U, F, R faces in isometric SVG)
-interface DemoStep {
-  notation: string;
-  description: string;
-  u: string[]; // 9 facelets
-  f: string[]; // 9 facelets
-  r: string[]; // 9 facelets
-}
-
-const SOLVE_STEPS: DemoStep[] = [
-  {
-    notation: "Start",
-    description: "Scrambled cube scanned in free order. Hold Green in front, White on top.",
-    u: ["U", "U", "F", "U", "U", "F", "R", "R", "D"],
-    f: ["F", "F", "L", "F", "F", "U", "F", "F", "U"],
-    r: ["U", "R", "R", "U", "R", "R", "F", "R", "R"],
-  },
-  {
-    notation: "U",
-    description: "Turn the TOP layer to the LEFT (clockwise from above).",
-    u: ["R", "U", "U", "R", "U", "U", "D", "F", "F"],
-    f: ["U", "R", "R", "F", "F", "U", "F", "F", "U"],
-    r: ["B", "B", "B", "U", "R", "R", "F", "R", "R"],
-  },
-  {
-    notation: "R",
-    description: "Turn the RIGHT side UP (away from you).",
-    u: ["R", "U", "R", "R", "U", "U", "D", "F", "U"],
-    f: ["U", "R", "R", "F", "F", "R", "F", "F", "D"],
-    r: ["F", "U", "B", "R", "R", "B", "R", "R", "B"],
-  },
-  {
-    notation: "U'",
-    description: "Turn the TOP layer to the RIGHT (counter-clockwise from above).",
-    u: ["R", "U", "U", "U", "U", "F", "R", "R", "D"],
-    f: ["L", "L", "L", "F", "F", "R", "F", "F", "D"],
-    r: ["U", "R", "R", "R", "R", "B", "R", "R", "B"],
-  },
-  {
-    notation: "R'",
-    description: "Turn the RIGHT side DOWN (toward you). Cube solved!",
-    u: ["U", "U", "U", "U", "U", "U", "U", "U", "U"],
-    f: ["F", "F", "F", "F", "F", "F", "F", "F", "F"],
-    r: ["R", "R", "R", "R", "R", "R", "R", "R", "R"],
-  },
-];
+const FACE_ORDER = ["U", "R", "F", "D", "L", "B"] as const;
 
 const STICKER_FILL: Record<string, string> = {
   U: "#f8fafc",
@@ -135,87 +97,84 @@ const STICKER_FILL: Record<string, string> = {
   B: "#2563eb",
 };
 
+const COLOR_LETTER: Record<string, string> = {
+  U: "W",
+  R: "R",
+  F: "G",
+  D: "Y",
+  L: "O",
+  B: "B",
+};
+
 function IsometricCubeSvg({
-  u,
-  f,
-  r,
-  twistedCorner,
+  facelets,
+  highlightIndices,
 }: {
-  u: string[];
-  f: string[];
-  r: string[];
-  twistedCorner: boolean;
+  facelets: string;
+  highlightIndices: Set<number>;
 }) {
-  // Apply a visual URF corner twist (U8, F2, R0) when twistedCorner is active
-  const uFace = [...u];
-  const fFace = [...f];
-  const rFace = [...r];
-  if (twistedCorner) {
-    const a = uFace[8];
-    const b = rFace[0];
-    const c = fFace[2];
-    uFace[8] = c;
-    rFace[0] = a;
-    fFace[2] = b;
-  }
+  const uFace = facelets.slice(0, 9);
+  const rFace = facelets.slice(9, 18);
+  const fFace = facelets.slice(18, 27);
 
   const cx = 120;
   const cy = 112;
-  const dx = 24;
-  const dy = 13.8;
-  const dz = 27;
+  const dx = 23.5;
+  const dy = 13.5;
+  const dz = 26.5;
 
-  const poly = (pts: [number, number][]) => pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const poly = (pts: [number, number][]) =>
+    pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
 
-  const uPolys: { pts: string; color: string; isTwisted: boolean }[] = [];
+  const cells: { pts: string; color: string; highlighted: boolean }[] = [];
+
   for (let row = 0; row < 3; row++) {
     for (let col = 0; col < 3; col++) {
-      // Back-left (0,0) -> Front-right (2,2)
+      const idx = row * 3 + col;
       const i = col - 1.5;
       const j = row - 1.5;
       const p = (ii: number, jj: number): [number, number] => [
         cx + (ii - jj) * dx,
         cy - 1.5 * dz + (ii + jj) * dy,
       ];
-      uPolys.push({
+      cells.push({
         pts: poly([p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)]),
-        color: STICKER_FILL[uFace[row * 3 + col]] || "#f8fafc",
-        isTwisted: twistedCorner && row === 2 && col === 2,
+        color: STICKER_FILL[uFace[idx]] || "#f8fafc",
+        highlighted: highlightIndices.has(idx),
       });
     }
   }
 
-  const fPolys: { pts: string; color: string; isTwisted: boolean }[] = [];
   for (let row = 0; row < 3; row++) {
     for (let col = 0; col < 3; col++) {
+      const idx = row * 3 + col;
       const i = col - 1.5;
       const k = row - 1.5;
       const p = (ii: number, kk: number): [number, number] => [
         cx + (ii - 1.5) * dx,
         cy + (ii + 1.5) * dy + kk * dz,
       ];
-      fPolys.push({
+      cells.push({
         pts: poly([p(i, k), p(i + 1, k), p(i + 1, k + 1), p(i, k + 1)]),
-        color: STICKER_FILL[fFace[row * 3 + col]] || "#16a34a",
-        isTwisted: twistedCorner && row === 0 && col === 2,
+        color: STICKER_FILL[fFace[idx]] || "#16a34a",
+        highlighted: highlightIndices.has(18 + idx),
       });
     }
   }
 
-  const rPolys: { pts: string; color: string; isTwisted: boolean }[] = [];
   for (let row = 0; row < 3; row++) {
     for (let col = 0; col < 3; col++) {
-      // col 0 touches F (j=1.5), col 2 touches B (j=-1.5)
+      const idx = row * 3 + col;
       const j = 1.5 - col;
       const k = row - 1.5;
       const p = (jj: number, kk: number): [number, number] => [
         cx + (1.5 - jj) * dx,
         cy + (1.5 + jj) * dy + kk * dz,
       ];
-      rPolys.push({
+      cells.push({
         pts: poly([p(j, k), p(j - 1, k), p(j - 1, k + 1), p(j, k + 1)]),
-        color: STICKER_FILL[rFace[row * 3 + col]] || "#dc2626",
-        isTwisted: twistedCorner && row === 0 && col === 0,
+        color: STICKER_FILL[rFace[idx]] || "#dc2626",
+        highlighted: highlightIndices.has(9 + idx),
       });
     }
   }
@@ -223,17 +182,17 @@ function IsometricCubeSvg({
   return (
     <svg
       viewBox="0 0 240 218"
-      className="mx-auto h-48 w-full max-w-[230px]"
+      className="mx-auto h-44 w-full max-w-[215px]"
       role="img"
-      aria-label="Isometric 3D Rubik's cube preview"
+      aria-label="Isometric 3D Rubik's cube state"
     >
-      {[...uPolys, ...fPolys, ...rPolys].map((cell, idx) => (
+      {cells.map((cell, i) => (
         <polygon
-          key={idx}
+          key={i}
           points={cell.pts}
           fill={cell.color}
-          stroke={cell.isTwisted ? "var(--negative)" : "#0b0d11"}
-          strokeWidth={cell.isTwisted ? 3.2 : 2.6}
+          stroke={cell.highlighted ? "var(--accent)" : "#0b0d11"}
+          strokeWidth={cell.highlighted ? 3.4 : 2.5}
           strokeLinejoin="round"
         />
       ))}
@@ -241,21 +200,259 @@ function IsometricCubeSvg({
   );
 }
 
-export function CubeSolverDemo() {
-  const [tab, setTab] = useState<"benchmark" | "sandbox">("benchmark");
-  const [sliceKey, setSliceKey] = useState<SliceKey>("real_dim");
-  const [stepIdx, setStepIdx] = useState(0);
-  const [twistedCorner, setTwistedCorner] = useState(false);
+function UnfoldedNet2D({
+  facelets,
+  activeFace,
+  highlightIndices,
+  onSelectFace,
+}: {
+  facelets: string;
+  activeFace: string;
+  highlightIndices: Set<number>;
+  onSelectFace: (f: string) => void;
+}) {
+  const renderFace = (face: string, offset: number) => {
+    const isActive = face === activeFace;
+    return (
+      <button
+        type="button"
+        onClick={() => onSelectFace(face)}
+        title={`Inspect ${face} face`}
+        className={`grid cursor-pointer grid-cols-3 gap-[2px] rounded p-[2px] transition-colors ${
+          isActive
+            ? "ring-2 ring-[var(--accent)]"
+            : "hover:ring-1 hover:ring-[var(--ink-faint)]"
+        }`}
+        style={{ backgroundColor: "#0b0d11" }}
+      >
+        {Array.from({ length: 9 }, (_, i) => {
+          const gIdx = offset + i;
+          const ch = facelets[gIdx];
+          const isHl = highlightIndices.has(gIdx);
+          return (
+            <span
+              key={i}
+              className="block h-3.5 w-3.5 rounded-[2px]"
+              style={{
+                backgroundColor: STICKER_FILL[ch] || "#f8fafc",
+                boxShadow: isHl ? "inset 0 0 0 2px var(--accent)" : undefined,
+              }}
+            />
+          );
+        })}
+      </button>
+    );
+  };
 
+  return (
+    <div className="mx-auto flex h-44 items-center justify-center">
+      <div className="grid grid-cols-4 gap-1.5">
+        <div />
+        <div>{renderFace("U", 0)}</div>
+        <div />
+        <div />
+        <div>{renderFace("L", 36)}</div>
+        <div>{renderFace("F", 18)}</div>
+        <div>{renderFace("R", 9)}</div>
+        <div>{renderFace("B", 45)}</div>
+        <div />
+        <div>{renderFace("D", 27)}</div>
+        <div />
+        <div />
+      </div>
+    </div>
+  );
+}
+
+function FacePhotoOverlay({
+  faceData,
+  showRaw,
+}: {
+  faceData: ExportedFace;
+  showRaw: boolean;
+}) {
+  const { roi } = faceData;
+  const cellW = roi.w / 3;
+  const cellH = roi.h / 3;
+
+  return (
+    <div className="relative mx-auto aspect-square w-full max-w-[235px] overflow-hidden rounded-md border border-[var(--border)] bg-[#0b0d11]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={faceData.image}
+        alt={`Real cube capture of ${faceData.color} (${faceData.face}) face`}
+        className="h-full w-full object-cover"
+      />
+      <svg
+        viewBox="0 0 100 100"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+      >
+        {/* 3x3 grid border */}
+        <rect
+          x={roi.x * 100}
+          y={roi.y * 100}
+          width={roi.w * 100}
+          height={roi.h * 100}
+          fill="none"
+          stroke="rgba(255,255,255,0.78)"
+          strokeWidth="0.8"
+        />
+        {[1, 2].map((k) => (
+          <g key={k}>
+            <line
+              x1={(roi.x + k * cellW) * 100}
+              y1={roi.y * 100}
+              x2={(roi.x + k * cellW) * 100}
+              y2={(roi.y + roi.h) * 100}
+              stroke="rgba(255,255,255,0.45)"
+              strokeWidth="0.5"
+            />
+            <line
+              x1={roi.x * 100}
+              y1={(roi.y + k * cellH) * 100}
+              x2={(roi.x + roi.w) * 100}
+              y2={(roi.y + k * cellH) * 100}
+              stroke="rgba(255,255,255,0.45)"
+              strokeWidth="0.5"
+            />
+          </g>
+        ))}
+
+        {/* Logo-safe annular sampling ring on center cell */}
+        <circle
+          cx={(roi.x + 1.5 * cellW) * 100}
+          cy={(roi.y + 1.5 * cellH) * 100}
+          r={cellW * 32}
+          fill="none"
+          stroke="rgba(255,255,255,0.7)"
+          strokeDasharray="1.8 1.4"
+          strokeWidth="0.65"
+        />
+
+        {/* Per-sticker prediction badges */}
+        {faceData.stickers.map((st, idx) => {
+          const row = Math.floor(idx / 3);
+          const col = idx % 3;
+          const x = (roi.x + col * cellW) * 100;
+          const y = (roi.y + row * cellH) * 100;
+          const faceChar = showRaw ? st.rawFace : st.decodedFace;
+          const letter = COLOR_LETTER[faceChar] || faceChar;
+          const confPct = Math.round(st.top1.prob * 100);
+
+          return (
+            <g key={st.id}>
+              {st.repaired && (
+                <rect
+                  x={x + 0.8}
+                  y={y + 0.8}
+                  width={cellW * 100 - 1.6}
+                  height={cellH * 100 - 1.6}
+                  fill="none"
+                  stroke={showRaw ? "#ef4444" : "#22c55e"}
+                  strokeWidth="1.5"
+                  rx="1.2"
+                />
+              )}
+              <rect
+                x={x + 1.6}
+                y={y + cellH * 100 - 7.8}
+                width={st.repaired ? 14.5 : 12.2}
+                height="6.4"
+                rx="1.5"
+                fill="rgba(11, 13, 17, 0.82)"
+              />
+              <text
+                x={x + 2.7}
+                y={y + cellH * 100 - 3.3}
+                fill={st.repaired ? (showRaw ? "#fca5a5" : "#86efac") : "#f8fafc"}
+                fontSize="4.1"
+                fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                fontWeight="700"
+              >
+                {st.isCenter ? letter : `${letter} ${confPct}%`}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+export function CubeSolverDemo() {
+  const [tab, setTab] = useState<TabKey>("inspector");
+  const [presetKey, setPresetKey] = useState<PresetKey>("dim");
+  const [selectedFace, setSelectedFace] = useState<string>(CUBE_DEMO_SCANS.dim.defaultFace);
+  const [viewStage, setViewStage] = useState<"decoded" | "raw">("decoded");
+  const [vizMode, setVizMode] = useState<"3d" | "2d">("3d");
+  const [stepIdx, setStepIdx] = useState<number>(0);
+  const [playing, setPlaying] = useState<boolean>(false);
+  const [sliceKey, setSliceKey] = useState<SliceKey>("real_dim");
+
+  const scan: ExportedScanPreset = CUBE_DEMO_SCANS[presetKey];
+  const faceData = scan.faces[selectedFace] || scan.faces[scan.defaultFace];
+
+  // Auto-play timer for step-by-step verified solution playback
+  useEffect(() => {
+    if (!playing) return;
+    if (stepIdx >= scan.moves.length) {
+      setPlaying(false);
+      return;
+    }
+    const id = window.setTimeout(() => {
+      setStepIdx((prev) => {
+        if (prev + 1 >= scan.moves.length) {
+          setPlaying(false);
+          return scan.moves.length;
+        }
+        return prev + 1;
+      });
+    }, 750);
+    return () => window.clearTimeout(id);
+  }, [playing, stepIdx, scan.moves.length]);
+
+  const handlePresetChange = (next: PresetKey) => {
+    setPresetKey(next);
+    setSelectedFace(CUBE_DEMO_SCANS[next].defaultFace);
+    setViewStage("decoded");
+    setStepIdx(0);
+    setPlaying(false);
+  };
+
+  // Pick the 3 most informative stickers on the selected face (repaired first, then lowest top-1 confidence)
+  const spotlightStickers = [...faceData.stickers]
+    .filter((s) => !s.isCenter)
+    .sort((a, b) => {
+      if (a.repaired !== b.repaired) return a.repaired ? -1 : 1;
+      return a.top1.prob - b.top1.prob;
+    })
+    .slice(0, 3);
+
+  const repairedFaces = new Set(scan.repairedStickers.map((r) => r.face));
+  const highlightSet = new Set(
+    stepIdx === 0 ? scan.faces[selectedFace].stickers.filter((s) => s.repaired).map((s) => s.globalIndex) : []
+  );
+  if (stepIdx === 0) {
+    for (const f of FACE_ORDER) {
+      for (const s of scan.faces[f].stickers) {
+        if (s.repaired) highlightSet.add(s.globalIndex);
+      }
+    }
+  }
+
+  const displayedFacelets =
+    viewStage === "raw" && stepIdx === 0
+      ? scan.rawFacelets
+      : scan.stepStates[Math.min(stepIdx, scan.stepStates.length - 1)];
+
+  const activeMove = stepIdx < scan.moves.length ? scan.moves[stepIdx] : null;
   const slice = SLICES[sliceKey];
   const fullStage = slice.stages[slice.stages.length - 1];
-  const hsvStage = slice.stages[0];
-  const lift = fullStage.exact - hsvStage.exact;
-  const curStep = SOLVE_STEPS[stepIdx];
+  const lift = fullStage.exact - slice.stages[0].exact;
 
   return (
     <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4 sm:p-5">
-      {/* Top tab bar */}
+      {/* Top mode switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
         <div
           role="tablist"
@@ -265,8 +462,24 @@ export function CubeSolverDemo() {
           <button
             type="button"
             role="tab"
+            aria-selected={tab === "inspector"}
+            onClick={() => setTab("inspector")}
+            className={`cursor-pointer rounded px-2.5 py-1 font-medium transition-colors ${
+              tab === "inspector"
+                ? "bg-[var(--ink)] text-[var(--bg)]"
+                : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+            }`}
+          >
+            Real Scan Inspector
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tab === "benchmark"}
-            onClick={() => setTab("benchmark")}
+            onClick={() => {
+              setPlaying(false);
+              setTab("benchmark");
+            }}
             className={`cursor-pointer rounded px-2.5 py-1 font-medium transition-colors ${
               tab === "benchmark"
                 ? "bg-[var(--ink)] text-[var(--bg)]"
@@ -275,29 +488,365 @@ export function CubeSolverDemo() {
           >
             Ablation Benchmark
           </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "sandbox"}
-            onClick={() => setTab("sandbox")}
-            className={`cursor-pointer rounded px-2.5 py-1 font-medium transition-colors ${
-              tab === "sandbox"
-                ? "bg-[var(--ink)] text-[var(--bg)]"
-                : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
-            }`}
-          >
-            3D &amp; Parity Sandbox
-          </button>
         </div>
 
         <span className="font-mono-clean text-[11px] text-[var(--ink-faint)]">
-          Trained on neutral only · ECE 0.011
+          Zero-shot dim: 100% · ECE 0.011
         </span>
       </div>
 
-      {tab === "benchmark" ? (
+      {tab === "inspector" ? (
+        <div className="mt-4 space-y-3.5">
+          {/* Lighting preset pills */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(["dim", "normal"] as PresetKey[]).map((key) => {
+                const active = key === presetKey;
+                const item = CUBE_DEMO_SCANS[key];
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => handlePresetChange(key)}
+                    className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+              <span
+                title="Real warm-lamp scans coming soon"
+                className="cursor-not-allowed rounded-md border border-dashed border-[var(--border)] px-2 py-1 text-[11px] text-[var(--ink-faint)] opacity-75"
+              >
+                Warm 2700K · Soon
+              </span>
+              <span
+                title="Real specular glare scans coming soon"
+                className="cursor-not-allowed rounded-md border border-dashed border-[var(--border)] px-2 py-1 text-[11px] text-[var(--ink-faint)] opacity-75"
+              >
+                Glare · Soon
+              </span>
+            </div>
+
+            {scan.repairedCount > 0 && (
+              <div
+                role="group"
+                aria-label="Compare raw classifier vs parity decoder"
+                className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-[11px]"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlaying(false);
+                    setStepIdx(0);
+                    setViewStage("raw");
+                  }}
+                  className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+                    viewStage === "raw"
+                      ? "bg-[var(--negative)] text-white"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                  }`}
+                >
+                  Raw MLP
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewStage("decoded")}
+                  className={`cursor-pointer rounded px-2 py-0.5 font-medium transition-colors ${
+                    viewStage === "decoded"
+                      ? "bg-[var(--positive)] text-white"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                  }`}
+                >
+                  Decoded
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Middle 2-column row: Panel 1 (Photo + Probs) | Panel 2 (3D/2D + Parity Gate) */}
+          <div className="grid gap-3.5 sm:grid-cols-[1.02fr_0.98fr]">
+            {/* Panel 1: Real Cropped Photo + Face Selector + Sticker Probabilities */}
+            <div className="space-y-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[var(--ink)]">
+                  Real Capture · {faceData.color} ({faceData.face})
+                </span>
+                <div className="flex items-center gap-1">
+                  {FACE_ORDER.map((f) => {
+                    const active = f === selectedFace;
+                    const hasRepair = repairedFaces.has(f);
+                    return (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setSelectedFace(f)}
+                        className={`relative cursor-pointer rounded border px-1.5 py-0.5 font-mono-clean text-[11px] font-semibold transition-colors ${
+                          active
+                            ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                            : "border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                        }`}
+                      >
+                        {f}
+                        {hasRepair && (
+                          <span
+                            className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full"
+                            style={{ backgroundColor: "var(--accent)" }}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <FacePhotoOverlay faceData={faceData} showRaw={viewStage === "raw"} />
+
+              {/* Lowest-confidence / repaired sticker probabilities */}
+              <div className="space-y-1.5 border-t border-[var(--border)] pt-2.5">
+                <div className="flex items-center justify-between text-[11px] text-[var(--ink-faint)]">
+                  <span>Lowest-margin stickers on {faceData.face}</span>
+                  <span className="font-mono-clean">Calibrated MLP</span>
+                </div>
+                {spotlightStickers.map((st) => (
+                  <div
+                    key={st.id}
+                    className="rounded border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-[11px]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="font-mono-clean font-semibold text-[var(--ink)]">
+                        {st.id}
+                      </span>
+                      <span className="font-mono-clean tabular-nums text-[var(--ink-muted)]">
+                        {st.top1.color} {(st.top1.prob * 100).toFixed(1)}% ·{" "}
+                        {st.top2.color} {(st.top2.prob * 100).toFixed(1)}%
+                      </span>
+                    </div>
+                    {st.repaired && (
+                      <div
+                        className="mt-0.5 font-mono-clean text-[10px] font-medium"
+                        style={{
+                          color:
+                            viewStage === "raw"
+                              ? "var(--negative)"
+                              : "var(--positive)",
+                        }}
+                      >
+                        {viewStage === "raw"
+                          ? `Raw argmax misread as ${st.rawColor} (breaks cube parity)`
+                          : `Auto-corrected ${st.rawColor} → ${st.decodedColor} via cubie parity`}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Panel 2: 3D Cube / 2D Net + Constraint Verification Status */}
+            <div className="flex flex-col justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-[var(--ink)]">
+                  {viewStage === "raw" && stepIdx === 0
+                    ? "Raw Classifier State"
+                    : stepIdx === 0
+                      ? "Decoded Valid State"
+                      : stepIdx === scan.moves.length
+                        ? "Solved State"
+                        : `After Move ${stepIdx}`}
+                </span>
+                <div className="inline-flex rounded border border-[var(--border)] bg-[var(--bg-subtle)] p-0.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setVizMode("3d")}
+                    className={`cursor-pointer rounded px-2 py-0.5 font-medium ${
+                      vizMode === "3d"
+                        ? "bg-[var(--ink)] text-[var(--bg)]"
+                        : "text-[var(--ink-muted)]"
+                    }`}
+                  >
+                    3D
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVizMode("2d")}
+                    className={`cursor-pointer rounded px-2 py-0.5 font-medium ${
+                      vizMode === "2d"
+                        ? "bg-[var(--ink)] text-[var(--bg)]"
+                        : "text-[var(--ink-muted)]"
+                    }`}
+                  >
+                    2D Net
+                  </button>
+                </div>
+              </div>
+
+              {vizMode === "3d" ? (
+                <IsometricCubeSvg
+                  facelets={displayedFacelets}
+                  highlightIndices={highlightSet}
+                />
+              ) : (
+                <UnfoldedNet2D
+                  facelets={displayedFacelets}
+                  activeFace={selectedFace}
+                  highlightIndices={highlightSet}
+                  onSelectFace={setSelectedFace}
+                />
+              )}
+
+              {/* Constraint / Parity Gate Status */}
+              {viewStage === "raw" && !scan.rawValid ? (
+                <div className="rounded border border-[var(--negative)] bg-[var(--bg-subtle)] p-2.5 text-xs">
+                  <div className="font-semibold text-[var(--negative)]">
+                    Invalid Raw State (Blocked)
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                    {scan.rawErrors.join(" · ")}. Switch to <strong>Decoded</strong> to
+                    see the cubie K-best repair.
+                  </p>
+                </div>
+              ) : scan.repairedCount > 0 ? (
+                <div className="rounded border border-[var(--accent)] bg-[var(--accent-soft)] p-2.5 text-xs">
+                  <div className="font-semibold text-[var(--accent)]">
+                    Parity Decoder Auto-Repaired {scan.repairedCount} Stickers
+                  </div>
+                  <p className="mt-1 font-mono-clean text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                    {scan.repairedStickers
+                      .map((r) => `${r.id}: ${r.fromColor} → ${r.toColor}`)
+                      .join(" · ")}
+                  </p>
+                  <div className="mt-1 font-mono-clean text-[10px] text-[var(--positive)]">
+                    Valid state · exact ground truth · margin {scan.confidenceMargin}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded border border-[var(--border)] bg-[var(--bg-subtle)] p-2.5 text-xs">
+                  <div className="font-semibold text-[var(--positive)]">
+                    Valid Cube State Verified
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                    9 stickers/color · twist mod 3 = 0 · flip mod 2 = 0 · margin{" "}
+                    <span className="font-mono-clean">{scan.confidenceMargin}</span>.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Panel 3: Verified Solver & Step-by-Step Playback */}
+          <div className="space-y-2.5 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs">
+                <span className="font-semibold text-[var(--ink)]">
+                  Verified Solution ({scan.moveCount} moves)
+                </span>
+                <span className="font-mono-clean text-[11px] text-[var(--ink-faint)] tabular-nums">
+                  {scan.solveMs} ms
+                </span>
+              </div>
+              <span className="font-mono-clean text-[10px] font-medium text-[var(--positive)]">
+                Round-Trip Verified: apply_moves(state, sol) == SOLVED
+              </span>
+            </div>
+
+            {/* Plain-English current move instruction + playback buttons */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--border)] bg-[var(--bg-subtle)] px-3 py-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono-clean text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">
+                    {activeMove
+                      ? `Step ${stepIdx + 1} / ${scan.moveCount}`
+                      : `Solved (${scan.moveCount} / ${scan.moveCount})`}
+                  </span>
+                  {activeMove && (
+                    <span className="font-mono-clean rounded bg-[var(--surface)] px-1.5 py-0.5 text-xs font-bold text-[var(--ink)]">
+                      {activeMove.notation}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                  {activeMove
+                    ? activeMove.description
+                    : "All 54 stickers verified back to solved state."}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={stepIdx === 0}
+                  onClick={() => {
+                    setPlaying(false);
+                    setViewStage("decoded");
+                    setStepIdx((s) => Math.max(0, s - 1));
+                  }}
+                  className="cursor-pointer rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewStage("decoded");
+                    if (stepIdx >= scan.moves.length) setStepIdx(0);
+                    setPlaying((p) => !p);
+                  }}
+                  className="cursor-pointer rounded bg-[var(--ink)] px-2.5 py-1 text-xs font-medium text-[var(--bg)]"
+                >
+                  {playing ? "Pause" : "Play"}
+                </button>
+                <button
+                  type="button"
+                  disabled={stepIdx >= scan.moves.length}
+                  onClick={() => {
+                    setPlaying(false);
+                    setViewStage("decoded");
+                    setStepIdx((s) => Math.min(scan.moves.length, s + 1));
+                  }}
+                  className="cursor-pointer rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+
+            {/* Clickable move chips */}
+            <div className="flex flex-wrap gap-1">
+              {scan.moves.map((m, idx) => {
+                const isDone = idx < stepIdx;
+                const isCurrent = idx === stepIdx;
+                return (
+                  <button
+                    key={`${m.notation}-${idx}`}
+                    type="button"
+                    title={m.description}
+                    onClick={() => {
+                      setPlaying(false);
+                      setViewStage("decoded");
+                      setStepIdx(idx);
+                    }}
+                    className={`cursor-pointer rounded border px-1.5 py-0.5 font-mono-clean text-[11px] font-semibold transition-colors ${
+                      isCurrent
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                        : isDone
+                          ? "border-[var(--border)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                          : "border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {m.notation}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Tab 2: Ablation Benchmark */
         <div className="mt-4 space-y-4">
-          {/* Slice selector */}
           <div className="flex flex-wrap items-center gap-1.5">
             {(Object.keys(SLICES) as SliceKey[]).map((key) => {
               const active = key === sliceKey;
@@ -321,7 +870,6 @@ export function CubeSolverDemo() {
             </span>
           </div>
 
-          {/* KPI strip */}
           <div className="grid grid-cols-3 gap-2.5">
             <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
               <div className="text-[11px] text-[var(--ink-faint)]">Exact Recovery</div>
@@ -352,7 +900,6 @@ export function CubeSolverDemo() {
             </div>
           </div>
 
-          {/* 5-Stage ablation bars */}
           <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3.5">
             <div className="mb-3 flex items-center justify-between text-xs">
               <span className="font-medium text-[var(--ink)]">
@@ -405,93 +952,6 @@ export function CubeSolverDemo() {
                   </div>
                 </div>
               ))}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-4 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-[0.95fr_1.05fr] sm:items-center">
-            <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
-              <IsometricCubeSvg
-                u={curStep.u}
-                f={curStep.f}
-                r={curStep.r}
-                twistedCorner={twistedCorner}
-              />
-            </div>
-
-            <div className="space-y-3">
-              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-clean text-[11px] uppercase tracking-wider text-[var(--accent)]">
-                    {stepIdx === 0
-                      ? "Scanned State"
-                      : stepIdx === SOLVE_STEPS.length - 1
-                        ? "Verified Solved"
-                        : `Step ${stepIdx} of ${SOLVE_STEPS.length - 1}`}
-                  </span>
-                  <span className="font-mono-clean rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--ink)]">
-                    {curStep.notation}
-                  </span>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">
-                  {curStep.description}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={stepIdx === 0}
-                  onClick={() => setStepIdx((s) => Math.max(0, s - 1))}
-                  className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Prev
-                </button>
-                <button
-                  type="button"
-                  disabled={stepIdx === SOLVE_STEPS.length - 1}
-                  onClick={() =>
-                    setStepIdx((s) => Math.min(SOLVE_STEPS.length - 1, s + 1))
-                  }
-                  className="cursor-pointer rounded-md bg-[var(--ink)] px-3 py-1.5 text-xs font-medium text-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Next Move
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTwistedCorner((t) => !t)}
-                  className={`cursor-pointer rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                    twistedCorner
-                      ? "border-[var(--negative)] bg-[var(--surface)] text-[var(--negative)]"
-                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
-                  }`}
-                >
-                  {twistedCorner ? "Untwist Corner" : "Simulate Twisted Corner"}
-                </button>
-              </div>
-
-              {twistedCorner ? (
-                <div className="rounded-md border border-[var(--negative)] bg-[var(--surface)] p-3 text-xs leading-relaxed">
-                  <div className="font-semibold text-[var(--negative)]">
-                    Unsolvable Cube Detected (Corner Twist Parity mod 3)
-                  </div>
-                  <p className="mt-1 text-[var(--ink-muted)]">
-                    All 54 stickers are high-confidence, yet corner twist sum is
-                    1 (mod 3). The solver outputs a verified partial solution
-                    solving the other 19 pieces and instructs twisting the
-                    White-Red-Green (URF) corner 120 deg counter-clockwise.
-                  </p>
-                </div>
-              ) : (
-                <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 text-xs text-[var(--ink-muted)]">
-                  <span className="font-semibold text-[var(--positive)]">
-                    Cube Laws Verified:
-                  </span>{" "}
-                  9 stickers/color · twist sum 0 (mod 3) · flip sum 0 (mod 2) ·
-                  matching permutation parity.
-                </div>
-              )}
             </div>
           </div>
         </div>
