@@ -173,6 +173,41 @@ export const portfolio = {
       githubUrl: "https://github.com/DanielCho32/NBA-Prop-Engine",
     },
     {
+      id: "options-pricing-calculator",
+      title: "Options Pricing Calculator",
+      shortSummary:
+        "An interactive pricing tool comparing Black-Scholes and binomial models for European and American options, with live Greeks and volatility surfaces.",
+      summary: {
+        intro:
+          "I built this calculator to turn textbook derivatives pricing into something visual and interactive. Instead of plugging numbers into a single formula, it lets you compare how closed-form pricing and step-by-step tree models behave as market inputs move.",
+        pipelineTitle: "Model and interface",
+        pipeline:
+          "Implements both the Black-Scholes formula for European options and a multi-step Cox-Ross-Rubinstein (CRR) binomial tree for European and American contracts. You can adjust spot price, strike, time to expiry, volatility, interest rate, and tree steps to watch prices, sensitivities (Greeks), and early-exercise thresholds update live.",
+        resultsTitle: "Development results",
+        results:
+          "Built in Python (Streamlit) and mirrored here in TypeScript so you can inspect CRR convergence against Black-Scholes, find where early exercise becomes optimal on American puts, and explore a strike-by-expiry implied volatility surface.",
+      },
+      technical: {
+        intro:
+          "A quantitative options pricing and sensitivity tool built in Python (NumPy, SciPy, Matplotlib, Streamlit) to compare analytical Black-Scholes valuations against discrete-time Cox-Ross-Rubinstein (CRR) binomial lattices.",
+        pipelineTitle: "Model and interface",
+        pipeline:
+          "Computes closed-form European call/put prices and all five first- and second-order analytical Greeks (Delta, Gamma, Vega, Theta, Rho), alongside backward-induction CRR trees supporting both European and American early-exercise constraints. Solves the critical American put early-exercise boundary S* via bisection and renders dynamic implied volatility smile/term-structure heatmaps.",
+        resultsTitle: "Development results",
+        results:
+          "Demonstrates O(1/N) oscillatory convergence of CRR European prices toward Black-Scholes as step count N increases from 5 to 200, quantifies the exact American early-exercise premium, and provides local repricing Delta across strike and maturity.",
+      },
+      category: "Finance",
+      demo: "options",
+      year: "2026",
+      stack: ["Python", "Streamlit", "NumPy", "SciPy", "Matplotlib"],
+      githubUrl: "https://github.com/DanielCho32/option_calc",
+    },
+  ] as Project[],
+
+  // Staged draft projects — move back into `projects` above when ready to publish live
+  draftProjects: [
+    {
       id: "lighting-invariant-cube-solver",
       title: "Lighting-Invariant Cube Solver",
       shortSummary:
@@ -204,37 +239,6 @@ export const portfolio = {
       year: "2026",
       stack: ["Python", "PyTorch", "OpenCV", "SciPy", "Three.js"],
       githubUrl: "https://github.com/DanielCho32/lighting-invariant-cube-solver",
-    },
-    {
-      id: "options-pricing-calculator",
-      title: "Options Pricing Calculator",
-      shortSummary:
-        "An interactive pricing tool comparing Black-Scholes and binomial models for European and American options, with live Greeks and volatility surfaces.",
-      summary: {
-        intro:
-          "I built this calculator to turn textbook derivatives pricing into something visual and interactive. Instead of plugging numbers into a single formula, it lets you compare how closed-form pricing and step-by-step tree models behave as market inputs move.",
-        pipelineTitle: "Model and interface",
-        pipeline:
-          "Implements both the Black-Scholes formula for European options and a multi-step Cox-Ross-Rubinstein (CRR) binomial tree for European and American contracts. You can adjust spot price, strike, time to expiry, volatility, interest rate, and tree steps to watch prices, sensitivities (Greeks), and early-exercise thresholds update live.",
-        resultsTitle: "Development results",
-        results:
-          "Built in Python (Streamlit) and mirrored here in TypeScript so you can inspect CRR convergence against Black-Scholes, find where early exercise becomes optimal on American puts, and explore a strike-by-expiry implied volatility surface.",
-      },
-      technical: {
-        intro:
-          "A quantitative options pricing and sensitivity tool built in Python (NumPy, SciPy, Matplotlib, Streamlit) to compare analytical Black-Scholes valuations against discrete-time Cox-Ross-Rubinstein (CRR) binomial lattices.",
-        pipelineTitle: "Model and interface",
-        pipeline:
-          "Computes closed-form European call/put prices and all five first- and second-order analytical Greeks (Delta, Gamma, Vega, Theta, Rho), alongside backward-induction CRR trees supporting both European and American early-exercise constraints. Solves the critical American put early-exercise boundary S* via bisection and renders dynamic implied volatility smile/term-structure heatmaps.",
-        resultsTitle: "Development results",
-        results:
-          "Demonstrates O(1/N) oscillatory convergence of CRR European prices toward Black-Scholes as step count N increases from 5 to 200, quantifies the exact American early-exercise premium, and provides local repricing Delta across strike and maturity.",
-      },
-      category: "Finance",
-      demo: "options",
-      year: "2026",
-      stack: ["Python", "Streamlit", "NumPy", "SciPy", "Matplotlib"],
-      githubUrl: "https://github.com/DanielCho32/option_calc",
     },
   ] as Project[],
 
