@@ -285,7 +285,7 @@ export const portfolio = {
         id: "chicago",
         title: "Chicago",
         category: "35mm Film",
-        subtitle: "Architecture, lakefront & live lights · Portra 800",
+        subtitle: "Portra 800",
         cover: "/photos/chicago/the-bean.webp",
         photos: [
           {
