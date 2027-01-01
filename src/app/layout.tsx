@@ -27,6 +27,14 @@ export const metadata: Metadata = {
   title: portfolio.meta.title,
   description: portfolio.meta.description,
   metadataBase: new URL(portfolio.meta.siteUrl),
+  icons: {
+    icon: [
+      { url: "/dc-icon.svg?v=2", type: "image/svg+xml" },
+      { url: "/favicon.ico?v=2", sizes: "any" },
+    ],
+    shortcut: "/favicon.ico?v=2",
+    apple: "/apple-touch-icon.png?v=2",
+  },
   openGraph: {
     title: portfolio.meta.title,
     description: portfolio.meta.description,
