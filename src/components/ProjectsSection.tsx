@@ -5,6 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { portfolio, type Project } from "@/data/portfolio";
 import { OptionsDemo } from "./OptionsDemo";
 import { NbaBettingDemo } from "./NbaBettingDemo";
+import { CubeSolverDemo } from "./CubeSolverDemo";
 
 function ProjectCard({
   project,
@@ -142,6 +143,7 @@ function ProjectCard({
         <div className="min-w-0">
           {project.demo === "options" && <OptionsDemo />}
           {project.demo === "nba" && <NbaBettingDemo />}
+          {project.demo === "cube" && <CubeSolverDemo />}
         </div>
       </div>
     </article>
