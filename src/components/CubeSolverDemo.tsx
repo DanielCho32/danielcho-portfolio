@@ -327,10 +327,18 @@ function FacePhotoOverlay({
           const cx = x + cell / 2;
           const faceChar = showRaw ? st.rawFace : st.decodedFace;
           const letter = COLOR_LETTER[faceChar] || faceChar;
+          const rawLetter = COLOR_LETTER[st.rawFace] || st.rawFace;
+          const decLetter = COLOR_LETTER[st.decodedFace] || st.decodedFace;
           const confPct = Math.round(st.top1.prob * 100);
-          const label = st.isCenter ? letter : `${letter} ${confPct}%`;
-          const pillW = st.isCenter ? 9.5 : 22.5;
-          const pillH = 7.4;
+          const label = st.isCenter
+            ? letter
+            : st.repaired
+              ? showRaw
+                ? `${rawLetter} ${confPct}% ✗`
+                : `${rawLetter} → ${decLetter}`
+              : `${letter} ${confPct}%`;
+          const pillW = st.isCenter ? 9.5 : st.repaired ? (showRaw ? 26.5 : 22.0) : 22.5;
+          const pillH = 7.6;
           const pillY = y + cell - pillH - 2.6;
 
           return (
@@ -343,7 +351,7 @@ function FacePhotoOverlay({
                   height={cell - 2.2}
                   fill="none"
                   stroke={showRaw ? "#ef4444" : "#22c55e"}
-                  strokeWidth="1.6"
+                  strokeWidth="1.8"
                   rx="2.0"
                 />
               )}
@@ -353,14 +361,20 @@ function FacePhotoOverlay({
                 width={pillW}
                 height={pillH}
                 rx="2.0"
-                fill="rgba(11, 13, 17, 0.82)"
+                fill={
+                  st.repaired
+                    ? showRaw
+                      ? "rgba(127, 29, 29, 0.92)"
+                      : "rgba(6, 78, 59, 0.92)"
+                    : "rgba(11, 13, 17, 0.82)"
+                }
               />
               <text
                 x={cx}
-                y={pillY + 5.15}
+                y={pillY + 5.25}
                 textAnchor="middle"
-                fill={st.repaired ? (showRaw ? "#fca5a5" : "#86efac") : "#f8fafc"}
-                fontSize="4.2"
+                fill={st.repaired ? (showRaw ? "#fecaca" : "#bbf7d0") : "#f8fafc"}
+                fontSize="4.1"
                 fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                 fontWeight="700"
               >
@@ -518,7 +532,7 @@ export function CubeSolverDemo() {
             {scan.repairedCount > 0 && (
               <div
                 role="group"
-                aria-label="Compare raw classifier vs parity decoder"
+                aria-label="Compare before raw classifier vs after parity decoder"
                 className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-[11px]"
               >
                 <button
@@ -534,7 +548,7 @@ export function CubeSolverDemo() {
                       : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                   }`}
                 >
-                  Raw MLP
+                  Before (Raw)
                 </button>
                 <button
                   type="button"
@@ -545,7 +559,7 @@ export function CubeSolverDemo() {
                       : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                   }`}
                 >
-                  Decoded
+                  After (Decoded)
                 </button>
               </div>
             )}
@@ -694,16 +708,53 @@ export function CubeSolverDemo() {
                 </div>
               ) : scan.repairedCount > 0 ? (
                 <div className="rounded border border-[var(--accent)] bg-[var(--accent-soft)] p-2.5 text-xs">
-                  <div className="font-semibold text-[var(--accent)]">
-                    Parity Decoder Auto-Repaired {scan.repairedCount} Stickers
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--accent)]">
+                      Before → After ({scan.repairedCount} Repaired)
+                    </span>
+                    <span className="font-mono-clean text-[10px] text-[var(--positive)]">
+                      Exact GT · margin {scan.confidenceMargin}
+                    </span>
                   </div>
-                  <p className="mt-1 font-mono-clean text-[11px] leading-relaxed text-[var(--ink-muted)]">
-                    {scan.repairedStickers
-                      .map((r) => `${r.id}: ${r.fromColor} → ${r.toColor}`)
-                      .join(" · ")}
-                  </p>
-                  <div className="mt-1 font-mono-clean text-[10px] text-[var(--positive)]">
-                    Valid state · exact ground truth · margin {scan.confidenceMargin}
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {scan.repairedStickers.map((r) => {
+                      const COLOR_TO_HEX: Record<string, string> = {
+                        White: "#f8fafc",
+                        Red: "#dc2626",
+                        Green: "#16a34a",
+                        Yellow: "#facc15",
+                        Orange: "#f97316",
+                        Blue: "#2563eb",
+                      };
+                      const isSelected = r.face === selectedFace;
+                      return (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() => setSelectedFace(r.face)}
+                          title={`Inspect ${r.id} on ${r.face} face`}
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded border px-1.5 py-0.5 font-mono-clean text-[10px] transition-colors ${
+                            isSelected
+                              ? "border-[var(--accent)] bg-[var(--surface)] text-[var(--ink)]"
+                              : "border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                          }`}
+                        >
+                          <span className="font-bold text-[var(--ink)]">{r.id}</span>
+                          <span
+                            className="inline-block h-2.5 w-2.5 rounded-[2px] border border-black/30"
+                            style={{ backgroundColor: COLOR_TO_HEX[r.fromColor] || "#888" }}
+                          />
+                          <span>→</span>
+                          <span
+                            className="inline-block h-2.5 w-2.5 rounded-[2px] border border-black/30"
+                            style={{ backgroundColor: COLOR_TO_HEX[r.toColor] || "#888" }}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-1.5 text-[10px] text-[var(--ink-faint)]">
+                    Click any repaired sticker chip to inspect that face, or toggle Before (Raw) above.
                   </div>
                 </div>
               ) : (
