@@ -173,6 +173,39 @@ export const portfolio = {
       githubUrl: "https://github.com/DanielCho32/NBA-Prop-Engine",
     },
     {
+      id: "lighting-invariant-cube-solver",
+      title: "Lighting-Invariant Cube Solver",
+      shortSummary:
+        "A computer vision and constrained-inference Rubik's cube scanner that generalizes zero-shot across warm, dim, and high-glare lighting, repairs misreads via parity laws, and guides solves in 3D.",
+      summary: {
+        intro:
+          "Most webcam Rubik's cube solvers break the moment you leave bright daylight because warm lamps, dim rooms, and sticker glare shift how colors look to a camera. I wanted to build a scanner that works reliably in real rooms, lets you show the six sides in any order without pressing buttons, and walks even a complete beginner through the solution using an animated 3D cube.",
+        pipelineTitle: "How it works",
+        pipeline:
+          "Instead of hard-coded color ranges, the scanner treats all six fixed center stickers on the cube as a built-in color reference under whatever light you are in, using a ring-shaped sample around the white center to dodge printed brand logos. A lightweight neural network trained only on neutral light with simulated lighting shifts predicts calibrated color probabilities for all 54 stickers. A math decoder then enforces Rubik's cube rules (exact color counts and piece parities) to automatically fix misread stickers, asks for a quick single-face rescan if uncertainty is too high, and even catches physically twisted corners.",
+        resultsTitle: "Development results",
+        results:
+          "Trained strictly on 15 neutral-lighting scans, the full pipeline jumped from 0% exact recovery with naive HSV rules to 100% zero-shot exact full-cube recovery across 26 unseen real scans spanning warm light, dim rooms, and direct specular glare (41 real scans total), with 0% silent errors. Even when glare blew out 5 stickers on a single cube, the parity decoder repaired every sticker back to the true state.",
+        callout:
+          "Explore the real warm, dim, and glare auto-repair inspector and full ablation benchmark alongside this write-up!",
+      },
+      technical: {
+        intro:
+          "An end-to-end computer vision, calibrated ML, and exact constrained-inference pipeline for 3x3x3 Rubik's cube state recovery, designed for zero-shot generalization from neutral training scans to unseen real-world lighting.",
+        pipelineTitle: "Architecture and inference",
+        pipeline:
+          "Extracts 10-frame temporal medians per face with specular highlight rejection (all-channel white clipping) and annular center sampling to avoid printed logos. Trains a compact 6-center-conditioned PyTorch MLP (~12k params, 46 relative Lab/chromaticity features) using linear-RGB physics augmentations (Planckian 2200K-9000K shifts, exposure/shot+read noise, per-face AWB drift, partial glare) with L-BFGS temperature scaling (ECE = 0.011). Replaces heuristic sticker beam search with exact cubie-level K-best bipartite assignment (Murty's algorithm over 8x8 corners and 12x12 edges + mod-3 twist DP, mod-2 flip DP, and permutation parity matching) plus vectorized 4,096-orientation search for free-order scanning.",
+        resultsTitle: "Ablation and verification",
+        results:
+          "Evaluated zero-shot across 41 real scans (15 neutral train/cal, plus 7 real warm, 10 real dim, and 9 real glare zero-shot tests): Raw HSV scores 0.0% exact full-cube recovery on all three harsh lighting slices (74.6%-96.8% sticker acc), and both White-Balance-Only MLP and non-ML 6-Center Delta-E score 0.0% on real warm and dim. The calibrated 6-Center MLP lifts sticker accuracy to 96.8%-97.9% (28.6%-40.0% raw exact), and the exact cubie K-best decoder repairs up to 5 glare-corrupted stickers at once to reach 100.0% exact recovery across all 4 real lighting slices with 0.0% silent error.",
+      },
+      category: "Data & ML",
+      demo: "cube",
+      year: "2026",
+      stack: ["Python", "PyTorch", "OpenCV", "SciPy", "Three.js"],
+      githubUrl: "https://github.com/DanielCho32/lighting-invariant-cube-solver",
+    },
+    {
       id: "options-pricing-calculator",
       title: "Options Pricing Calculator",
       shortSummary:
@@ -202,43 +235,6 @@ export const portfolio = {
       year: "2026",
       stack: ["Python", "Streamlit", "NumPy", "SciPy", "Matplotlib"],
       githubUrl: "https://github.com/DanielCho32/option_calc",
-    },
-  ] as Project[],
-
-  // Staged draft projects — move back into `projects` above when ready to publish live
-  draftProjects: [
-    {
-      id: "lighting-invariant-cube-solver",
-      title: "Lighting-Invariant Cube Solver",
-      shortSummary:
-        "A computer vision and constrained-inference Rubik's cube scanner that generalizes zero-shot to dim rooms, repairs misreads using cube parity laws, and guides solves in 3D.",
-      summary: {
-        intro:
-          "Most webcam Rubik's cube solvers break the moment you leave bright daylight because warm lamps, dim rooms, and sticker glare shift how colors look to a camera. I wanted to build a scanner that works reliably in real rooms, lets you show the six sides in any order without pressing buttons, and walks even a complete beginner through the solution using an animated 3D cube.",
-        pipelineTitle: "How it works",
-        pipeline:
-          "Instead of hard-coded color ranges, the scanner treats all six fixed center stickers on the cube as a built-in color reference under whatever light you are in, using a ring-shaped sample around the white center to dodge printed brand logos. A lightweight neural network trained only on neutral light with simulated lighting shifts predicts calibrated color probabilities for all 54 stickers. A math decoder then enforces Rubik's cube rules (exact color counts and piece parities) to automatically fix misread stickers, asks for a quick single-face rescan if uncertainty is too high, and even catches physically twisted corners.",
-        resultsTitle: "Development results",
-        results:
-          "Trained strictly on 15 neutral-lighting scans, the full pipeline jumped from 0% exact recovery with naive HSV rules to 100% zero-shot exact full-cube recovery across 10 unseen real dim-room scans, with 0% silent errors. The local web app adds hands-free auto-capture and an interactive 3D Rubik's cube with plain-English turn instructions.",
-        callout:
-          "Explore the zero-shot lighting ablation benchmark and interactive cube parity sandbox alongside this write-up!",
-      },
-      technical: {
-        intro:
-          "An end-to-end computer vision, calibrated ML, and exact constrained-inference pipeline for 3x3x3 Rubik's cube state recovery, designed for zero-shot generalization from neutral training scans to unseen real-world lighting.",
-        pipelineTitle: "Architecture and inference",
-        pipeline:
-          "Extracts 10-frame temporal medians per face with specular highlight rejection (all-channel white clipping) and annular center sampling to avoid printed logos. Trains a compact 6-center-conditioned PyTorch MLP (~12k params, 46 relative Lab/chromaticity features) using linear-RGB physics augmentations (Planckian 2200K-9000K shifts, exposure/shot+read noise, per-face AWB drift, partial glare) with L-BFGS temperature scaling (ECE = 0.011). Replaces heuristic sticker beam search with exact cubie-level K-best bipartite assignment (Murty's algorithm over 8x8 corners and 12x12 edges + mod-3 twist DP, mod-2 flip DP, and permutation parity matching) plus vectorized 4,096-orientation search for free-order scanning.",
-        resultsTitle: "Ablation and verification",
-        results:
-          "Evaluated zero-shot on 10 unseen real dim-room scans (trained only on 15 neutral scans): Raw HSV, White-Balance-Only MLP, and non-ML 6-Center Delta-E all score 0.0% exact full-cube recovery (74.6%-90.8% sticker accuracy). The calibrated 6-Center MLP lifts per-sticker accuracy to 97.9% (40.0% raw exact), and the exact cubie K-best decoder repairs every 1-2 sticker error to reach 100.0% exact recovery with 0.0% silent error. Every Kociemba solution passes automated round-trip verification, and high-confidence parity violations trigger twisted-corner diagnosis with partial-solve recovery.",
-      },
-      category: "Data & ML",
-      demo: "cube",
-      year: "2026",
-      stack: ["Python", "PyTorch", "OpenCV", "SciPy", "Three.js"],
-      githubUrl: "https://github.com/DanielCho32/lighting-invariant-cube-solver",
     },
   ] as Project[],
 

@@ -59,7 +59,7 @@ export interface ExportedScanPreset {
   faces: Record<string, ExportedFace>;
 }
 
-export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
+export const CUBE_DEMO_SCANS: Record<"normal" | "warm" | "dim" | "glare", ExportedScanPreset> = {
   "normal": {
     "id": "normal",
     "label": "Normal Lighting",
@@ -74,7 +74,7 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
     "repairedCount": 0,
     "repairedStickers": [],
     "confidenceMargin": 23.0,
-    "solveMs": 15.0,
+    "solveMs": 9.2,
     "moveCount": 19,
     "verified": true,
     "moves": [
@@ -1338,10 +1338,1313 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
       }
     }
   },
+  "warm": {
+    "id": "warm",
+    "label": "Warm Lighting",
+    "subtitle": "Zero-shot warm ambient tint \u00b7 misread stickers auto-repaired by parity decoder",
+    "scanId": "scan_20270101_213803",
+    "defaultFace": "R",
+    "rawFacelets": "BDFFUBDRFRLRBRRDFLLBDFFDBRURDRUDLLUULRFULDFBUULDUBFBRU",
+    "decodedFacelets": "BDFFUBDRFRLRBRLDFLLBDFFDBRBRDRUDLLUULRFULDFBUULDUBFBRU",
+    "rawValid": false,
+    "rawErrors": [
+      "Invalid count for U: expected 9, got 10",
+      "Invalid count for R: expected 9, got 10"
+    ],
+    "exactGroundTruthMatch": true,
+    "repairedCount": 2,
+    "repairedStickers": [
+      {
+        "id": "R6",
+        "face": "R",
+        "fromColor": "Red",
+        "toColor": "Orange",
+        "rawProb": 0.548,
+        "decodedProb": 0.452
+      },
+      {
+        "id": "F9",
+        "face": "F",
+        "fromColor": "White",
+        "toColor": "Blue",
+        "rawProb": 0.781,
+        "decodedProb": 0.218
+      }
+    ],
+    "confidenceMargin": 8.59,
+    "solveMs": 15.4,
+    "moveCount": 20,
+    "verified": true,
+    "moves": [
+      {
+        "notation": "R",
+        "description": "Turn the RIGHT side UP (away from you)"
+      },
+      {
+        "notation": "U'",
+        "description": "Turn the TOP layer to the RIGHT (counter-clockwise from above)"
+      },
+      {
+        "notation": "R",
+        "description": "Turn the RIGHT side UP (away from you)"
+      },
+      {
+        "notation": "U'",
+        "description": "Turn the TOP layer to the RIGHT (counter-clockwise from above)"
+      },
+      {
+        "notation": "B",
+        "description": "Turn the BACK face LEFT (clockwise from behind)"
+      },
+      {
+        "notation": "R",
+        "description": "Turn the RIGHT side UP (away from you)"
+      },
+      {
+        "notation": "F",
+        "description": "Turn the FRONT face CLOCKWISE (to the right)"
+      },
+      {
+        "notation": "R",
+        "description": "Turn the RIGHT side UP (away from you)"
+      },
+      {
+        "notation": "U",
+        "description": "Turn the TOP layer to the LEFT (clockwise from above)"
+      },
+      {
+        "notation": "F",
+        "description": "Turn the FRONT face CLOCKWISE (to the right)"
+      },
+      {
+        "notation": "R",
+        "description": "Turn the RIGHT side UP (away from you)"
+      },
+      {
+        "notation": "D2",
+        "description": "Turn the BOTTOM layer HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "B2",
+        "description": "Turn the BACK face HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "U2",
+        "description": "Turn the TOP layer HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "R2",
+        "description": "Turn the RIGHT side HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "B2",
+        "description": "Turn the BACK face HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "U'",
+        "description": "Turn the TOP layer to the RIGHT (counter-clockwise from above)"
+      },
+      {
+        "notation": "L2",
+        "description": "Turn the LEFT side HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "F2",
+        "description": "Turn the FRONT face HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "D'",
+        "description": "Turn the BOTTOM layer to the LEFT (counter-clockwise from below)"
+      }
+    ],
+    "stepStates": [
+      "BDFFUBDRFRLRBRLDFLLBDFFDBRBRDRUDLLUULRFULDFBUULDUBFBRU",
+      "BDDFUDDRBDBRFRLLLRLBRFFLBRURDBUDULUULRFULDFBUFLDBBFFRU",
+      "DDBDURBFDLBRFRLLLRLRFFFLBRURDBUDULUUFLDULDFBUDBRBBFFRU",
+      "DDFDULBFULFLLRBRLRLRBFFUBRURDFUDBLUDFLDULDFBUDBRRBFBRU",
+      "FLUDUFDDBLRBLRBRLRFLDFFUBRURDFUDBLUDDBRULDFBULFLRBFBRU",
+      "BBRDUFDDBLRDLRURLLFLDFFUBRURDFUDBDUFUBRLLDFBUBRLRBFUFL",
+      "BBDDUUDDURLLLRRLUDFLFFFBBRFRDUUDRDUBUBRLLDFBUBRLFBFRFL",
+      "BBDDUUUDRDLLDRRUUDBFFRFLFBFLLRUDRDUBUBRLLDFBUBRLFBFRFL",
+      "BBFDULUDFUDDURLDRLBFRRFRFBBLLRUDFDUBUBRLLDFBURRLUBFDFL",
+      "UDBDUBFLFRRLURLDRLUDDRFRFBBLLRUDFDUBBFRLLDFBUUBRUBFDFL",
+      "UDBDUBUDRFRLLRLFRLFRUBFDBRDDURUDFDUBBFLLLLFBRUBRUBFDFL",
+      "UDUDUDUDDFLFRRRLLLFRRBFFBRBDUDUDUDUUBFLLLLFBRRBRBBFBFL",
+      "UDUDUDUDDFLFRRRFBRFRRBFFBFLUUDUDUDUDBFLLLLLLLRBRBBFBRB",
+      "DUDDUDUDDFLLRRLFBBFRRBFFBFLUUDUDUUDURFLRLLFLLBRBFBBRBR",
+      "DDUDUDDUDRFLRRLFBBBRBBFFBFLUUDUDUUDUFLLRLLFLLFRRFBBRBR",
+      "DDDDUUDUUBBFLRRLFRBRRBFFBFFUUUUDDUDDFLLRLLFLLLRRFBBBBR",
+      "DDUDUUDUUBBFLRRLFFBRRBFFBFFUUUUDDDDDRLLRLLFLLRBBBBFRRL",
+      "UUUDUUDDDBRRLRRLFFRLLBFFBFFUUUUDDDDDRBBRLLFLLBBFBBFRRL",
+      "UUUUUUDDDBRRLRRLFFLLLFFFFFFUUUDDDDDDLLFLLRBBRBBBBBBRRR",
+      "UUUUUUUUURRRRRRFFFFFFFFFLLLDDDDDDDDDLLLLLLBBBBBBBBBRRR",
+      "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
+    ],
+    "faces": {
+      "U": {
+        "face": "U",
+        "color": "White",
+        "image": "/demos/cube/warm/face_U.jpg",
+        "roi": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "stickers": [
+          {
+            "id": "U1",
+            "globalIndex": 0,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "F",
+              "color": "Green",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "U2",
+            "globalIndex": 1,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "U3",
+            "globalIndex": 2,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "U4",
+            "globalIndex": 3,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "U5",
+            "globalIndex": 4,
+            "isCenter": true,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.8602
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.1394
+            }
+          },
+          {
+            "id": "U6",
+            "globalIndex": 5,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "F",
+              "color": "Green",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "U7",
+            "globalIndex": 6,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9998
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0002
+            }
+          },
+          {
+            "id": "U8",
+            "globalIndex": 7,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9837
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0163
+            }
+          },
+          {
+            "id": "U9",
+            "globalIndex": 8,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 0.9258
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0739
+            }
+          }
+        ]
+      },
+      "R": {
+        "face": "R",
+        "color": "Red",
+        "image": "/demos/cube/warm/face_R.jpg",
+        "roi": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "stickers": [
+          {
+            "id": "R1",
+            "globalIndex": 9,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9996
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0004
+            }
+          },
+          {
+            "id": "R2",
+            "globalIndex": 10,
+            "isCenter": false,
+            "rawFace": "L",
+            "rawColor": "Orange",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": false,
+            "top1": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.7442
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.2558
+            }
+          },
+          {
+            "id": "R3",
+            "globalIndex": 11,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9996
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0004
+            }
+          },
+          {
+            "id": "R4",
+            "globalIndex": 12,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "R5",
+            "globalIndex": 13,
+            "isCenter": true,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9998
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0002
+            }
+          },
+          {
+            "id": "R6",
+            "globalIndex": 14,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": true,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.548
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.452
+            }
+          },
+          {
+            "id": "R7",
+            "globalIndex": 15,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "R8",
+            "globalIndex": 16,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 0.9997
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0002
+            }
+          },
+          {
+            "id": "R9",
+            "globalIndex": 17,
+            "isCenter": false,
+            "rawFace": "L",
+            "rawColor": "Orange",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": false,
+            "top1": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.9992
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0008
+            }
+          }
+        ]
+      },
+      "F": {
+        "face": "F",
+        "color": "Green",
+        "image": "/demos/cube/warm/face_F.jpg",
+        "roi": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "stickers": [
+          {
+            "id": "F1",
+            "globalIndex": 18,
+            "isCenter": false,
+            "rawFace": "L",
+            "rawColor": "Orange",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": false,
+            "top1": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.7773
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.2227
+            }
+          },
+          {
+            "id": "F2",
+            "globalIndex": 19,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "F",
+              "color": "Green",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "F3",
+            "globalIndex": 20,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "F4",
+            "globalIndex": 21,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "F5",
+            "globalIndex": 22,
+            "isCenter": true,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "F6",
+            "globalIndex": 23,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0001
+            }
+          },
+          {
+            "id": "F7",
+            "globalIndex": 24,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.6287
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.3707
+            }
+          },
+          {
+            "id": "F8",
+            "globalIndex": 25,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9526
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0474
+            }
+          },
+          {
+            "id": "F9",
+            "globalIndex": 26,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": true,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.7813
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.2181
+            }
+          }
+        ]
+      },
+      "D": {
+        "face": "D",
+        "color": "Yellow",
+        "image": "/demos/cube/warm/face_D.jpg",
+        "roi": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "stickers": [
+          {
+            "id": "D1",
+            "globalIndex": 27,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9996
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0004
+            }
+          },
+          {
+            "id": "D2",
+            "globalIndex": 28,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "F",
+              "color": "Green",
+              "prob": 0.0001
+            }
+          },
+          {
+            "id": "D3",
+            "globalIndex": 29,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9996
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0004
+            }
+          },
+          {
+            "id": "D4",
+            "globalIndex": 30,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.8411
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.1588
+            }
+          },
+          {
+            "id": "D5",
+            "globalIndex": 31,
+            "isCenter": true,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "F",
+              "color": "Green",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "D6",
+            "globalIndex": 32,
+            "isCenter": false,
+            "rawFace": "L",
+            "rawColor": "Orange",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": false,
+            "top1": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.9089
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0911
+            }
+          },
+          {
+            "id": "D7",
+            "globalIndex": 33,
+            "isCenter": false,
+            "rawFace": "L",
+            "rawColor": "Orange",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": false,
+            "top1": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.9983
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0017
+            }
+          },
+          {
+            "id": "D8",
+            "globalIndex": 34,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9992
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0004
+            }
+          },
+          {
+            "id": "D9",
+            "globalIndex": 35,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9992
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0004
+            }
+          }
+        ]
+      },
+      "L": {
+        "face": "L",
+        "color": "Orange",
+        "image": "/demos/cube/warm/face_L.jpg",
+        "roi": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "stickers": [
+          {
+            "id": "L1",
+            "globalIndex": 36,
+            "isCenter": false,
+            "rawFace": "L",
+            "rawColor": "Orange",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": false,
+            "top1": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.9118
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0882
+            }
+          },
+          {
+            "id": "L2",
+            "globalIndex": 37,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9996
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0004
+            }
+          },
+          {
+            "id": "L3",
+            "globalIndex": 38,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "L4",
+            "globalIndex": 39,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9295
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.0704
+            }
+          },
+          {
+            "id": "L5",
+            "globalIndex": 40,
+            "isCenter": true,
+            "rawFace": "L",
+            "rawColor": "Orange",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": false,
+            "top1": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.9527
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0473
+            }
+          },
+          {
+            "id": "L6",
+            "globalIndex": 41,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "L7",
+            "globalIndex": 42,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "L8",
+            "globalIndex": 43,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.8751
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.1247
+            }
+          },
+          {
+            "id": "L9",
+            "globalIndex": 44,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9985
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0008
+            }
+          }
+        ]
+      },
+      "B": {
+        "face": "B",
+        "color": "Blue",
+        "image": "/demos/cube/warm/face_B.jpg",
+        "roi": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "stickers": [
+          {
+            "id": "B1",
+            "globalIndex": 45,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9204
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.0795
+            }
+          },
+          {
+            "id": "B2",
+            "globalIndex": 46,
+            "isCenter": false,
+            "rawFace": "L",
+            "rawColor": "Orange",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": false,
+            "top1": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.7295
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.2705
+            }
+          },
+          {
+            "id": "B3",
+            "globalIndex": 47,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "B4",
+            "globalIndex": 48,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9967
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0017
+            }
+          },
+          {
+            "id": "B5",
+            "globalIndex": 49,
+            "isCenter": true,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "F",
+              "color": "Green",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "B6",
+            "globalIndex": 50,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "B7",
+            "globalIndex": 51,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.9735
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0262
+            }
+          },
+          {
+            "id": "B8",
+            "globalIndex": 52,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9918
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0082
+            }
+          },
+          {
+            "id": "B9",
+            "globalIndex": 53,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9758
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0162
+            }
+          }
+        ]
+      }
+    }
+  },
   "dim": {
     "id": "dim",
     "label": "Dim Lighting",
-    "subtitle": "Zero-shot unseen dim room \u00b7 2 raw sticker misreads auto-repaired by parity decoder",
+    "subtitle": "Zero-shot unseen dim room \u00b7 raw sticker misreads auto-repaired by parity decoder",
     "scanId": "scan_20270101_063516",
     "defaultFace": "F",
     "rawFacelets": "FDBFUUFRDRBLRRDRLDDUBLFBBLFBUDLDBBULURLRLDLFRUBRFBDBFF",
@@ -2635,6 +3938,1343 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
               "face": "B",
               "color": "Blue",
               "prob": 0.0001
+            }
+          }
+        ]
+      }
+    }
+  },
+  "glare": {
+    "id": "glare",
+    "label": "Direct Glare",
+    "subtitle": "Zero-shot blown-out specular glare \u00b7 multiple washed-out stickers repaired by parity",
+    "scanId": "scan_20270101_212845",
+    "defaultFace": "U",
+    "rawFacelets": "RBBFURDRFRFBBRFBRLBDDDFUBDRRRDDDFLUDFDLULBFBUDRUUBLFRU",
+    "decodedFacelets": "RBUFULDLFRFBBRFBRLBDDDFUBDRRRDLDFLUDFDLULBFBULRUUBLFRU",
+    "rawValid": false,
+    "rawErrors": [
+      "Invalid count for U: expected 9, got 8",
+      "Invalid count for R: expected 9, got 11"
+    ],
+    "exactGroundTruthMatch": true,
+    "repairedCount": 5,
+    "repairedStickers": [
+      {
+        "id": "U3",
+        "face": "U",
+        "fromColor": "Blue",
+        "toColor": "White",
+        "rawProb": 0.999,
+        "decodedProb": 0.001
+      },
+      {
+        "id": "U6",
+        "face": "U",
+        "fromColor": "Red",
+        "toColor": "Orange",
+        "rawProb": 0.989,
+        "decodedProb": 0.011
+      },
+      {
+        "id": "U8",
+        "face": "U",
+        "fromColor": "Red",
+        "toColor": "Orange",
+        "rawProb": 0.991,
+        "decodedProb": 0.009
+      },
+      {
+        "id": "D4",
+        "face": "D",
+        "fromColor": "Yellow",
+        "toColor": "Orange",
+        "rawProb": 0.942,
+        "decodedProb": 0.058
+      },
+      {
+        "id": "B1",
+        "face": "B",
+        "fromColor": "Yellow",
+        "toColor": "Orange",
+        "rawProb": 0.995,
+        "decodedProb": 0.005
+      }
+    ],
+    "confidenceMargin": 8.97,
+    "solveMs": 58.7,
+    "moveCount": 22,
+    "verified": true,
+    "moves": [
+      {
+        "notation": "R",
+        "description": "Turn the RIGHT side UP (away from you)"
+      },
+      {
+        "notation": "D'",
+        "description": "Turn the BOTTOM layer to the LEFT (counter-clockwise from below)"
+      },
+      {
+        "notation": "L",
+        "description": "Turn the LEFT side DOWN (toward you)"
+      },
+      {
+        "notation": "U",
+        "description": "Turn the TOP layer to the LEFT (clockwise from above)"
+      },
+      {
+        "notation": "B",
+        "description": "Turn the BACK face LEFT (clockwise from behind)"
+      },
+      {
+        "notation": "R2",
+        "description": "Turn the RIGHT side HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "F'",
+        "description": "Turn the FRONT face COUNTER-CLOCKWISE (to the left)"
+      },
+      {
+        "notation": "D2",
+        "description": "Turn the BOTTOM layer HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "F2",
+        "description": "Turn the FRONT face HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "U'",
+        "description": "Turn the TOP layer to the RIGHT (counter-clockwise from above)"
+      },
+      {
+        "notation": "F'",
+        "description": "Turn the FRONT face COUNTER-CLOCKWISE (to the left)"
+      },
+      {
+        "notation": "L'",
+        "description": "Turn the LEFT side UP (away from you)"
+      },
+      {
+        "notation": "B2",
+        "description": "Turn the BACK face HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "U",
+        "description": "Turn the TOP layer to the LEFT (clockwise from above)"
+      },
+      {
+        "notation": "L2",
+        "description": "Turn the LEFT side HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "B2",
+        "description": "Turn the BACK face HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "L2",
+        "description": "Turn the LEFT side HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "F2",
+        "description": "Turn the FRONT face HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "U",
+        "description": "Turn the TOP layer to the LEFT (clockwise from above)"
+      },
+      {
+        "notation": "L2",
+        "description": "Turn the LEFT side HALFWAY AROUND (180 deg)"
+      },
+      {
+        "notation": "D",
+        "description": "Turn the BOTTOM layer to the RIGHT (clockwise from below)"
+      },
+      {
+        "notation": "F2",
+        "description": "Turn the FRONT face HALFWAY AROUND (180 deg)"
+      }
+    ],
+    "stepStates": [
+      "RBUFULDLFRFBBRFBRLBDDDFUBDRRRDLDFLUDFDLULBFBULRUUBLFRU",
+      "RBDFUUDLRBBRRRFLFBBDDDFFBDDRRFLDULULFDLULBFBUFRULBLURU",
+      "RBDFUUDLRBBRRRFURUBDDDFFLFBFULRDURLLFDLULBBDDFRULBLFBU",
+      "UBDLUUULRBBRRRFURURDDFFFDFBBULDDULLLBUFDLDDBLFRRLBRFBF",
+      "ULULUBRUDFRRRRFURUBBRFFFDFBBULDDULLLRDDDLDDBLBUFLBRFBF",
+      "RFULUBRUDFRLRRLURLBBRFFFDFBBULDDURDDUDDLLDUBLFLBBBUFRF",
+      "RFLLUURUDLRULRRLRFBBFFFBDFFBUUDDBRDDUDDLLDUBLBLBFBURRF",
+      "RFLLUULLLURUURRBRFFBFBFFBFDDDLDDBRDDUDDLLUUBRBLBFBURRF",
+      "RFLLUULLLURUURRUBRFBFBFFRRFDDRBDDLDDUDDLLUBRFBLBFBUBFD",
+      "RFLLUURDDFRUURRDBRFRRFFBFBFLLLBDDLDDUDULLUBRUBLBFBUBFD",
+      "LUDFUDRLRFRRURRDBRUDUFFBFBFLLLBDDLDDBLBLLUBRUFRUFBUBFD",
+      "LUDFUDFUDLRRLRRLBRUBFDFBUFFBUUBDDLDDBLRLLLBRRFRUFBUBFD",
+      "UUDDUDUUDLRRLRRLBRBBFBFBLFFDUUUDDUDDRLRLLRBLBFRFFBFBFL",
+      "DDUDUDUUDLRBLRLLBRBBFBFBLFFDUUUDDDUURLRRLRRLBLFBFBFFRF",
+      "UDDUUDDDULFBLRLLBRLRBBFBLFFDUUUDDDUUBBFRLRRLBRLRFBFFRF",
+      "DDDUUDDDULFBLRLLBRFRBFFBRFFUUUUDDDUUBLRRLRFBBRLLFBBFRL",
+      "UUDUUDDDULFFLRRLBBFRBFFBRFFUUUUDDDDDRLRLLRBBBLRFBBFLLR",
+      "UUDUUDDDULFFLRRLBBRRBFFBFFFUUUUDDDDDBBBRLLRLRLRRBBFLLF",
+      "UUDUUDUUURFFLRRBBBFFFBFFBRRUDDUDDDDDBBLRLLRLLLRRBBFLLF",
+      "UUUUUUUDDLRRLRRBBBRFFBFFBRRUDDUDDDDDFFFRLLRLLBBLBBFLLF",
+      "UUUUUUDDDLRRLRRBBBFFFFFFLRRUDDUDDUDDLLRLLRFFFBBBBBBLLR",
+      "UUUUUUDDDLRRLRRLRRFFFFFFFFFUUUDDDDDDLLRLLRLLRBBBBBBBBB",
+      "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
+    ],
+    "faces": {
+      "U": {
+        "face": "U",
+        "color": "White",
+        "image": "/demos/cube/glare/face_U.jpg",
+        "roi": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "stickers": [
+          {
+            "id": "U1",
+            "globalIndex": 0,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9996
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0003
+            }
+          },
+          {
+            "id": "U2",
+            "globalIndex": 1,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0001
+            }
+          },
+          {
+            "id": "U3",
+            "globalIndex": 2,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": true,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.9991
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0008
+            }
+          },
+          {
+            "id": "U4",
+            "globalIndex": 3,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "U5",
+            "globalIndex": 4,
+            "isCenter": true,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.9988
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0012
+            }
+          },
+          {
+            "id": "U6",
+            "globalIndex": 5,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": true,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9893
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0107
+            }
+          },
+          {
+            "id": "U7",
+            "globalIndex": 6,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9997
+            },
+            "top2": {
+              "face": "F",
+              "color": "Green",
+              "prob": 0.0002
+            }
+          },
+          {
+            "id": "U8",
+            "globalIndex": 7,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": true,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9908
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0092
+            }
+          },
+          {
+            "id": "U9",
+            "globalIndex": 8,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0
+            }
+          }
+        ]
+      },
+      "R": {
+        "face": "R",
+        "color": "Red",
+        "image": "/demos/cube/glare/face_R.jpg",
+        "roi": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "stickers": [
+          {
+            "id": "R1",
+            "globalIndex": 9,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0001
+            }
+          },
+          {
+            "id": "R2",
+            "globalIndex": 10,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "R3",
+            "globalIndex": 11,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "R4",
+            "globalIndex": 12,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "R5",
+            "globalIndex": 13,
+            "isCenter": true,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9998
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0001
+            }
+          },
+          {
+            "id": "R6",
+            "globalIndex": 14,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "R7",
+            "globalIndex": 15,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "R8",
+            "globalIndex": 16,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9998
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0002
+            }
+          },
+          {
+            "id": "R9",
+            "globalIndex": 17,
+            "isCenter": false,
+            "rawFace": "L",
+            "rawColor": "Orange",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": false,
+            "top1": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0001
+            }
+          }
+        ]
+      },
+      "F": {
+        "face": "F",
+        "color": "Green",
+        "image": "/demos/cube/glare/face_F.jpg",
+        "roi": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "stickers": [
+          {
+            "id": "F1",
+            "globalIndex": 18,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "F",
+              "color": "Green",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "F2",
+            "globalIndex": 19,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9998
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0002
+            }
+          },
+          {
+            "id": "F3",
+            "globalIndex": 20,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "F4",
+            "globalIndex": 21,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9998
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0002
+            }
+          },
+          {
+            "id": "F5",
+            "globalIndex": 22,
+            "isCenter": true,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "F6",
+            "globalIndex": 23,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9977
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.0021
+            }
+          },
+          {
+            "id": "F7",
+            "globalIndex": 24,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "F8",
+            "globalIndex": 25,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "F9",
+            "globalIndex": 26,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.0
+            }
+          }
+        ]
+      },
+      "D": {
+        "face": "D",
+        "color": "Yellow",
+        "image": "/demos/cube/glare/face_D.jpg",
+        "roi": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "stickers": [
+          {
+            "id": "D1",
+            "globalIndex": 27,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0001
+            }
+          },
+          {
+            "id": "D2",
+            "globalIndex": 28,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0001
+            }
+          },
+          {
+            "id": "D3",
+            "globalIndex": 29,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0001
+            }
+          },
+          {
+            "id": "D4",
+            "globalIndex": 30,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": true,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9415
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0583
+            }
+          },
+          {
+            "id": "D5",
+            "globalIndex": 31,
+            "isCenter": true,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "D6",
+            "globalIndex": 32,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "D7",
+            "globalIndex": 33,
+            "isCenter": false,
+            "rawFace": "L",
+            "rawColor": "Orange",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": false,
+            "top1": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.9996
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0003
+            }
+          },
+          {
+            "id": "D8",
+            "globalIndex": 34,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9951
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.0046
+            }
+          },
+          {
+            "id": "D9",
+            "globalIndex": 35,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0
+            }
+          }
+        ]
+      },
+      "L": {
+        "face": "L",
+        "color": "Orange",
+        "image": "/demos/cube/glare/face_L.jpg",
+        "roi": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "stickers": [
+          {
+            "id": "L1",
+            "globalIndex": 36,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "L2",
+            "globalIndex": 37,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "D",
+            "decodedColor": "Yellow",
+            "repaired": false,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.0001
+            }
+          },
+          {
+            "id": "L3",
+            "globalIndex": 38,
+            "isCenter": false,
+            "rawFace": "L",
+            "rawColor": "Orange",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": false,
+            "top1": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.9921
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0079
+            }
+          },
+          {
+            "id": "L4",
+            "globalIndex": 39,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9998
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.0002
+            }
+          },
+          {
+            "id": "L5",
+            "globalIndex": 40,
+            "isCenter": true,
+            "rawFace": "L",
+            "rawColor": "Orange",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": false,
+            "top1": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.9953
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0047
+            }
+          },
+          {
+            "id": "L6",
+            "globalIndex": 41,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "L7",
+            "globalIndex": 42,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "L8",
+            "globalIndex": 43,
+            "isCenter": false,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "L9",
+            "globalIndex": 44,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9944
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.0049
+            }
+          }
+        ]
+      },
+      "B": {
+        "face": "B",
+        "color": "Blue",
+        "image": "/demos/cube/glare/face_B.jpg",
+        "roi": {
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
+        },
+        "stickers": [
+          {
+            "id": "B1",
+            "globalIndex": 45,
+            "isCenter": false,
+            "rawFace": "D",
+            "rawColor": "Yellow",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": true,
+            "top1": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.9952
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0048
+            }
+          },
+          {
+            "id": "B2",
+            "globalIndex": 46,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9998
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0001
+            }
+          },
+          {
+            "id": "B3",
+            "globalIndex": 47,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9989
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.001
+            }
+          },
+          {
+            "id": "B4",
+            "globalIndex": 48,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9998
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.0002
+            }
+          },
+          {
+            "id": "B5",
+            "globalIndex": 49,
+            "isCenter": true,
+            "rawFace": "B",
+            "rawColor": "Blue",
+            "decodedFace": "B",
+            "decodedColor": "Blue",
+            "repaired": false,
+            "top1": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "B6",
+            "globalIndex": 50,
+            "isCenter": false,
+            "rawFace": "L",
+            "rawColor": "Orange",
+            "decodedFace": "L",
+            "decodedColor": "Orange",
+            "repaired": false,
+            "top1": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.9999
+            },
+            "top2": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "B7",
+            "globalIndex": 51,
+            "isCenter": false,
+            "rawFace": "F",
+            "rawColor": "Green",
+            "decodedFace": "F",
+            "decodedColor": "Green",
+            "repaired": false,
+            "top1": {
+              "face": "F",
+              "color": "Green",
+              "prob": 1.0
+            },
+            "top2": {
+              "face": "D",
+              "color": "Yellow",
+              "prob": 0.0
+            }
+          },
+          {
+            "id": "B8",
+            "globalIndex": 52,
+            "isCenter": false,
+            "rawFace": "R",
+            "rawColor": "Red",
+            "decodedFace": "R",
+            "decodedColor": "Red",
+            "repaired": false,
+            "top1": {
+              "face": "R",
+              "color": "Red",
+              "prob": 0.9998
+            },
+            "top2": {
+              "face": "L",
+              "color": "Orange",
+              "prob": 0.0002
+            }
+          },
+          {
+            "id": "B9",
+            "globalIndex": 53,
+            "isCenter": false,
+            "rawFace": "U",
+            "rawColor": "White",
+            "decodedFace": "U",
+            "decodedColor": "White",
+            "repaired": false,
+            "top1": {
+              "face": "U",
+              "color": "White",
+              "prob": 0.9892
+            },
+            "top2": {
+              "face": "B",
+              "color": "Blue",
+              "prob": 0.0106
             }
           }
         ]

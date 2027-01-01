@@ -8,8 +8,8 @@ import {
 } from "@/data/cubeDemoData";
 
 type TabKey = "inspector" | "benchmark";
-type PresetKey = "dim" | "normal";
-type SliceKey = "real_dim" | "real_neutral" | "synth_warm" | "synth_glare";
+type PresetKey = "glare" | "dim" | "warm" | "normal";
+type SliceKey = "real_glare" | "real_dim" | "real_warm" | "real_neutral";
 
 interface StageRow {
   label: string;
@@ -28,6 +28,20 @@ interface SliceData {
 }
 
 const SLICES: Record<SliceKey, SliceData> = {
+  real_glare: {
+    label: "Real Glare",
+    badge: "Zero-Shot Real",
+    nLabel: "9 unseen real direct-glare scans",
+    silentErr: "0.0%",
+    rescanRate: "67%",
+    stages: [
+      { label: "Raw HSV", exact: 0.0, sticker: 96.8 },
+      { label: "White-Balance MLP", exact: 33.3, sticker: 94.7 },
+      { label: "6-Center ΔE (Non-ML)", exact: 44.4, sticker: 98.1 },
+      { label: "6-Center MLP (Calibrated)", exact: 33.3, sticker: 96.8 },
+      { label: "+ Exact Cubie K-Best Decoder", exact: 100.0, sticker: 96.8, highlight: true },
+    ],
+  },
   real_dim: {
     label: "Real Dim",
     badge: "Zero-Shot Real",
@@ -39,6 +53,20 @@ const SLICES: Record<SliceKey, SliceData> = {
       { label: "White-Balance MLP", exact: 0.0, sticker: 86.2 },
       { label: "6-Center ΔE (Non-ML)", exact: 0.0, sticker: 90.8 },
       { label: "6-Center MLP (Calibrated)", exact: 40.0, sticker: 97.9 },
+      { label: "+ Exact Cubie K-Best Decoder", exact: 100.0, sticker: 97.9, highlight: true },
+    ],
+  },
+  real_warm: {
+    label: "Real Warm",
+    badge: "Zero-Shot Real",
+    nLabel: "7 unseen real warm-tint scans",
+    silentErr: "0.0%",
+    rescanRate: "14%",
+    stages: [
+      { label: "Raw HSV", exact: 0.0, sticker: 88.7 },
+      { label: "White-Balance MLP", exact: 0.0, sticker: 95.5 },
+      { label: "6-Center ΔE (Non-ML)", exact: 0.0, sticker: 89.9 },
+      { label: "6-Center MLP (Calibrated)", exact: 28.6, sticker: 97.9 },
       { label: "+ Exact Cubie K-Best Decoder", exact: 100.0, sticker: 97.9, highlight: true },
     ],
   },
@@ -54,34 +82,6 @@ const SLICES: Record<SliceKey, SliceData> = {
       { label: "6-Center ΔE (Non-ML)", exact: 93.3, sticker: 99.6 },
       { label: "6-Center MLP (Calibrated)", exact: 86.7, sticker: 99.6 },
       { label: "+ Exact Cubie K-Best Decoder", exact: 100.0, sticker: 99.6, highlight: true },
-    ],
-  },
-  synth_warm: {
-    label: "Warm 2500K",
-    badge: "Synth Stress",
-    nLabel: "25 Planckian 2500K warm-lamp scans",
-    silentErr: "0.0%",
-    rescanRate: "36%",
-    stages: [
-      { label: "Raw HSV", exact: 0.0, sticker: 54.1 },
-      { label: "White-Balance MLP", exact: 8.0, sticker: 91.6 },
-      { label: "6-Center ΔE (Non-ML)", exact: 4.0, sticker: 86.5 },
-      { label: "6-Center MLP (Calibrated)", exact: 4.0, sticker: 92.3 },
-      { label: "+ Exact Cubie K-Best Decoder", exact: 100.0, sticker: 92.3, highlight: true },
-    ],
-  },
-  synth_glare: {
-    label: "Direct Glare",
-    badge: "Synth Stress",
-    nLabel: "25 specular glare stress scans",
-    silentErr: "0.0%",
-    rescanRate: "80%",
-    stages: [
-      { label: "Raw HSV", exact: 0.0, sticker: 81.8 },
-      { label: "White-Balance MLP", exact: 0.0, sticker: 82.7 },
-      { label: "6-Center ΔE (Non-ML)", exact: 0.0, sticker: 69.2 },
-      { label: "6-Center MLP (Calibrated)", exact: 0.0, sticker: 89.8 },
-      { label: "+ Exact Cubie K-Best Decoder", exact: 100.0, sticker: 89.8, highlight: true },
     ],
   },
 };
@@ -376,13 +376,13 @@ function FacePhotoOverlay({
 
 export function CubeSolverDemo() {
   const [tab, setTab] = useState<TabKey>("inspector");
-  const [presetKey, setPresetKey] = useState<PresetKey>("dim");
-  const [selectedFace, setSelectedFace] = useState<string>(CUBE_DEMO_SCANS.dim.defaultFace);
+  const [presetKey, setPresetKey] = useState<PresetKey>("glare");
+  const [selectedFace, setSelectedFace] = useState<string>(CUBE_DEMO_SCANS.glare.defaultFace);
   const [viewStage, setViewStage] = useState<"decoded" | "raw">("decoded");
   const [vizMode, setVizMode] = useState<"3d" | "2d">("3d");
   const [stepIdx, setStepIdx] = useState<number>(0);
   const [playing, setPlaying] = useState<boolean>(false);
-  const [sliceKey, setSliceKey] = useState<SliceKey>("real_dim");
+  const [sliceKey, setSliceKey] = useState<SliceKey>("real_glare");
 
   const scan: ExportedScanPreset = CUBE_DEMO_SCANS[presetKey];
   const faceData = scan.faces[selectedFace] || scan.faces[scan.defaultFace];
@@ -486,7 +486,7 @@ export function CubeSolverDemo() {
         </div>
 
         <span className="font-mono-clean text-[11px] text-[var(--ink-faint)]">
-          Zero-shot dim: 100% · ECE 0.011
+          41 real scans · 100% zero-shot · ECE 0.011
         </span>
       </div>
 
@@ -495,7 +495,7 @@ export function CubeSolverDemo() {
           {/* Lighting preset pills */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              {(["dim", "normal"] as PresetKey[]).map((key) => {
+              {(["glare", "dim", "warm", "normal"] as PresetKey[]).map((key) => {
                 const active = key === presetKey;
                 const item = CUBE_DEMO_SCANS[key];
                 return (
@@ -513,18 +513,6 @@ export function CubeSolverDemo() {
                   </button>
                 );
               })}
-              <span
-                title="Real warm-lamp scans coming soon"
-                className="cursor-not-allowed rounded-md border border-dashed border-[var(--border)] px-2 py-1 text-[11px] text-[var(--ink-faint)] opacity-75"
-              >
-                Warm 2700K · Soon
-              </span>
-              <span
-                title="Real specular glare scans coming soon"
-                className="cursor-not-allowed rounded-md border border-dashed border-[var(--border)] px-2 py-1 text-[11px] text-[var(--ink-faint)] opacity-75"
-              >
-                Glare · Soon
-              </span>
             </div>
 
             {scan.repairedCount > 0 && (
