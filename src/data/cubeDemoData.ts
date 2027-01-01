@@ -74,7 +74,7 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
     "repairedCount": 0,
     "repairedStickers": [],
     "confidenceMargin": 23.0,
-    "solveMs": 13.0,
+    "solveMs": 9.7,
     "moveCount": 19,
     "verified": true,
     "moves": [
@@ -183,10 +183,10 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
         "color": "White",
         "image": "/demos/cube/normal/face_U.jpg",
         "roi": {
-          "x": 0.1091,
-          "y": 0.1091,
-          "w": 0.7818,
-          "h": 0.7818
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         },
         "stickers": [
           {
@@ -376,10 +376,10 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
         "color": "Red",
         "image": "/demos/cube/normal/face_R.jpg",
         "roi": {
-          "x": 0.1091,
-          "y": 0.1091,
-          "w": 0.7818,
-          "h": 0.7818
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         },
         "stickers": [
           {
@@ -569,10 +569,10 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
         "color": "Green",
         "image": "/demos/cube/normal/face_F.jpg",
         "roi": {
-          "x": 0.1091,
-          "y": 0.1091,
-          "w": 0.7818,
-          "h": 0.7818
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         },
         "stickers": [
           {
@@ -762,10 +762,10 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
         "color": "Yellow",
         "image": "/demos/cube/normal/face_D.jpg",
         "roi": {
-          "x": 0.1091,
-          "y": 0.1091,
-          "w": 0.7818,
-          "h": 0.7818
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         },
         "stickers": [
           {
@@ -955,10 +955,10 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
         "color": "Orange",
         "image": "/demos/cube/normal/face_L.jpg",
         "roi": {
-          "x": 0.1091,
-          "y": 0.1091,
-          "w": 0.7818,
-          "h": 0.7818
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         },
         "stickers": [
           {
@@ -1148,10 +1148,10 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
         "color": "Blue",
         "image": "/demos/cube/normal/face_B.jpg",
         "roi": {
-          "x": 0.1091,
-          "y": 0.1091,
-          "w": 0.7818,
-          "h": 0.7818
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         },
         "stickers": [
           {
@@ -1372,7 +1372,7 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
       }
     ],
     "confidenceMargin": 8.11,
-    "solveMs": 7.4,
+    "solveMs": 7.1,
     "moveCount": 20,
     "verified": true,
     "moves": [
@@ -1486,10 +1486,10 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
         "color": "White",
         "image": "/demos/cube/dim/face_U.jpg",
         "roi": {
-          "x": 0.1091,
-          "y": 0.1091,
-          "w": 0.7818,
-          "h": 0.7818
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         },
         "stickers": [
           {
@@ -1679,10 +1679,10 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
         "color": "Red",
         "image": "/demos/cube/dim/face_R.jpg",
         "roi": {
-          "x": 0.1091,
-          "y": 0.1091,
-          "w": 0.7818,
-          "h": 0.7818
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         },
         "stickers": [
           {
@@ -1872,10 +1872,10 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
         "color": "Green",
         "image": "/demos/cube/dim/face_F.jpg",
         "roi": {
-          "x": 0.1091,
-          "y": 0.1091,
-          "w": 0.7818,
-          "h": 0.7818
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         },
         "stickers": [
           {
@@ -2065,10 +2065,10 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
         "color": "Yellow",
         "image": "/demos/cube/dim/face_D.jpg",
         "roi": {
-          "x": 0.1091,
-          "y": 0.1091,
-          "w": 0.7818,
-          "h": 0.7818
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         },
         "stickers": [
           {
@@ -2258,10 +2258,10 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
         "color": "Orange",
         "image": "/demos/cube/dim/face_L.jpg",
         "roi": {
-          "x": 0.1091,
-          "y": 0.1091,
-          "w": 0.7818,
-          "h": 0.7818
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         },
         "stickers": [
           {
@@ -2451,10 +2451,10 @@ export const CUBE_DEMO_SCANS: Record<"normal" | "dim", ExportedScanPreset> = {
         "color": "Blue",
         "image": "/demos/cube/dim/face_B.jpg",
         "roi": {
-          "x": 0.1091,
-          "y": 0.1091,
-          "w": 0.7818,
-          "h": 0.7818
+          "x": 0.0,
+          "y": 0.0,
+          "w": 1.0,
+          "h": 1.0
         },
         "stickers": [
           {
