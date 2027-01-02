@@ -23,7 +23,7 @@ export default function HomePage() {
             {portfolio.person.role}
           </p>
 
-          <p className="mt-4 max-w-[65ch] text-[15px] leading-relaxed text-[var(--ink-muted)]">
+          <p className="mt-4 max-w-[65ch] text-base leading-relaxed text-[var(--ink-muted)]">
             {portfolio.person.summary}
           </p>
 
@@ -139,8 +139,8 @@ export default function HomePage() {
                   )}
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-[var(--border)] pt-3 text-xs">
-                  <span className="font-mono-clean text-[var(--ink-faint)]">
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs">
+                  <span className="min-w-0 truncate font-mono-clean text-[var(--ink-faint)]">
                     {project.stack.slice(0, 3).join(" · ")}
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[var(--accent)]">

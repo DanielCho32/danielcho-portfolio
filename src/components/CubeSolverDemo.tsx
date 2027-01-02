@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   HelpCircle,
@@ -36,6 +36,13 @@ interface SliceData {
   silentErr: string;
   rescanRate: string;
   stages: StageRow[];
+}
+
+interface AnimatingTurn {
+  face: string;
+  axis: "X" | "Y" | "Z";
+  angleDeg: number;
+  started: boolean;
 }
 
 const SLICES: Record<SliceKey, SliceData> = {
@@ -119,16 +126,13 @@ const SLICES: Record<SliceKey, SliceData> = {
 
 const FACE_ORDER = ["U", "R", "F", "D", "L", "B"] as const;
 
-const FACE_META: Record<
-  string,
-  { name: string; color: string; offset: number; rotX: number; rotY: number }
-> = {
-  U: { name: "Up", color: "White", offset: 0, rotX: -48, rotY: -32 },
-  R: { name: "Right", color: "Red", offset: 9, rotX: -22, rotY: -62 },
-  F: { name: "Front", color: "Green", offset: 18, rotX: -22, rotY: -24 },
-  D: { name: "Down", color: "Yellow", offset: 27, rotX: 46, rotY: 148 },
-  L: { name: "Left", color: "Orange", offset: 36, rotX: -22, rotY: 62 },
-  B: { name: "Back", color: "Blue", offset: 45, rotX: -22, rotY: 152 },
+const FACE_META: Record<string, { name: string; color: string }> = {
+  U: { name: "Up", color: "White" },
+  R: { name: "Right", color: "Red" },
+  F: { name: "Front", color: "Green" },
+  D: { name: "Down", color: "Yellow" },
+  L: { name: "Left", color: "Orange" },
+  B: { name: "Back", color: "Blue" },
 };
 
 const STICKER_FILL: Record<string, string> = {
@@ -160,33 +164,91 @@ const COLOR_LETTER: Record<string, string> = {
 
 const CUBE_TERMS = [
   {
+    term: "Zero-Shot Lighting",
+    desc: "The model was trained only on 15 normal-light scans — it never saw warm lamps, dim rooms, or direct glare during training, yet still recovers 100% of real cubes under all three.",
+  },
+  {
+    term: "Physical Cube Rules (Parity)",
+    desc: "A Rubik's cube is 20 rigid pieces, not 54 independent stickers: each color must appear 9 times, corner twists sum to 0 mod 3, edge flips sum to 0 mod 2, and piece swaps must match.",
+  },
+  {
+    term: "Calibrated Probabilities (ECE 0.011)",
+    desc: "When the model says 70% confident, it is right ~70% of the time — so the decoder knows exactly which uncertain stickers are safe to override when glare fools the camera.",
+  },
+  {
+    term: "Margin & Rescan Safety Gate",
+    desc: "Confidence gap between the #1 physically valid cube and the #2 runner-up. If glare makes that gap too narrow, it asks for a 1-face rescan so silent errors stay at 0%.",
+  },
+  {
     term: "U / R / F / D / L / B",
     desc: "Standard cube faces: Up (White), Right (Red), Front (Green), Down (Yellow), Left (Orange), Back (Blue).",
   },
-  {
-    term: "Cubie Parity",
-    desc: "Physical Rubik's cube laws: 9 stickers per color, corner twists sum to 0 mod 3, edge flips sum to 0 mod 2, and swap parity matches.",
-  },
-  {
-    term: "ECE (0.011)",
-    desc: "Expected Calibration Error — measures how closely predicted probabilities match real accuracy (closer to 0 means trustworthy confidence).",
-  },
-  {
-    term: "Margin & Rescan",
-    desc: "Confidence gap between the top-1 valid cube state and the runner-up. Low-margin glare scans trigger a single-face rescan so silent errors stay at 0%.",
-  },
-  {
-    term: "6-Center ΔE",
-    desc: "Non-ML baseline comparing each sticker's perceptual Lab color distance against the cube's 6 fixed center stickers.",
-  },
 ];
+
+// Parse a Kociemba move (e.g. "R", "U'", "F2") into CSS 3D axis + angle
+function getMoveAnimation(
+  notation: string,
+  reverse = false
+): { face: string; axis: "X" | "Y" | "Z"; angleDeg: number } {
+  const face = notation[0];
+  const mod = notation.slice(1);
+  let dir = mod === "'" ? -1 : 1;
+  if (reverse) dir = -dir;
+  const mult = mod === "2" ? 2 : 1;
+
+  // Base clockwise sign in CSS 3D (+X right, +Y down, +Z toward viewer)
+  const map: Record<string, { axis: "X" | "Y" | "Z"; cwSign: number }> = {
+    R: { axis: "X", cwSign: 1 },
+    L: { axis: "X", cwSign: -1 },
+    U: { axis: "Y", cwSign: -1 },
+    D: { axis: "Y", cwSign: 1 },
+    F: { axis: "Z", cwSign: 1 },
+    B: { axis: "Z", cwSign: -1 },
+  };
+  const info = map[face] ?? { axis: "Y", cwSign: 1 };
+  return {
+    face,
+    axis: info.axis,
+    angleDeg: info.cwSign * dir * 90 * mult,
+  };
+}
+
+function isCubieInFace(x: number, y: number, z: number, face: string): boolean {
+  switch (face) {
+    case "R":
+      return x === 1;
+    case "L":
+      return x === -1;
+    case "U":
+      return y === -1;
+    case "D":
+      return y === 1;
+    case "F":
+      return z === 1;
+    case "B":
+      return z === -1;
+    default:
+      return false;
+  }
+}
+
+const CUBIE_COORDS: [number, number, number][] = [];
+for (let x = -1; x <= 1; x++) {
+  for (let y = -1; y <= 1; y++) {
+    for (let z = -1; z <= 1; z++) {
+      if (x === 0 && y === 0 && z === 0) continue;
+      CUBIE_COORDS.push([x, y, z]);
+    }
+  }
+}
 
 function InteractiveCube3D({
   facelets,
   rotX,
   rotY,
   isDragging,
-  activeTurnFace,
+  animatingTurn,
+  turnDurationMs,
   highlightIndices,
   onDragStart,
   onDragMove,
@@ -197,24 +259,155 @@ function InteractiveCube3D({
   rotX: number;
   rotY: number;
   isDragging: boolean;
-  activeTurnFace: string | null;
+  animatingTurn: AnimatingTurn | null;
+  turnDurationMs: number;
   highlightIndices: Set<number>;
   onDragStart: (e: React.PointerEvent<HTMLDivElement>) => void;
   onDragMove: (e: React.PointerEvent<HTMLDivElement>) => void;
   onDragEnd: () => void;
   onSelectFace: (face: string) => void;
 }) {
-  const size = 128;
-  const half = size / 2;
+  const cubieSize = 42;
+  const half = cubieSize / 2;
 
-  const faces: { key: string; offset: number; transform: string }[] = [
-    { key: "F", offset: 18, transform: `translateZ(${half}px)` },
-    { key: "B", offset: 45, transform: `rotateY(180deg) translateZ(${half}px)` },
-    { key: "R", offset: 9, transform: `rotateY(90deg) translateZ(${half}px)` },
-    { key: "L", offset: 36, transform: `rotateY(-90deg) translateZ(${half}px)` },
-    { key: "U", offset: 0, transform: `rotateX(90deg) translateZ(${half}px)` },
-    { key: "D", offset: 27, transform: `rotateX(-90deg) translateZ(${half}px)` },
-  ];
+  const renderCubie = (x: number, y: number, z: number) => {
+    const faceStickers: {
+      face: string;
+      idx: number;
+      transform: string;
+    }[] = [];
+
+    if (z === 1) {
+      faceStickers.push({
+        face: "F",
+        idx: 18 + (y + 1) * 3 + (x + 1),
+        transform: `translateZ(${half}px)`,
+      });
+    }
+    if (z === -1) {
+      faceStickers.push({
+        face: "B",
+        idx: 45 + (y + 1) * 3 + (1 - x),
+        transform: `rotateY(180deg) translateZ(${half}px)`,
+      });
+    }
+    if (x === 1) {
+      faceStickers.push({
+        face: "R",
+        idx: 9 + (y + 1) * 3 + (1 - z),
+        transform: `rotateY(90deg) translateZ(${half}px)`,
+      });
+    }
+    if (x === -1) {
+      faceStickers.push({
+        face: "L",
+        idx: 36 + (y + 1) * 3 + (z + 1),
+        transform: `rotateY(-90deg) translateZ(${half}px)`,
+      });
+    }
+    if (y === -1) {
+      faceStickers.push({
+        face: "U",
+        idx: 0 + (z + 1) * 3 + (x + 1),
+        transform: `rotateX(90deg) translateZ(${half}px)`,
+      });
+    }
+    if (y === 1) {
+      faceStickers.push({
+        face: "D",
+        idx: 27 + (1 - z) * 3 + (x + 1),
+        transform: `rotateX(-90deg) translateZ(${half}px)`,
+      });
+    }
+
+    // Also render dark inner faces so rotating layers never look hollow
+    const innerFaces = [
+      { cond: z !== 1, transform: `translateZ(${half}px)` },
+      { cond: z !== -1, transform: `rotateY(180deg) translateZ(${half}px)` },
+      { cond: x !== 1, transform: `rotateY(90deg) translateZ(${half}px)` },
+      { cond: x !== -1, transform: `rotateY(-90deg) translateZ(${half}px)` },
+      { cond: y !== -1, transform: `rotateX(90deg) translateZ(${half}px)` },
+      { cond: y !== 1, transform: `rotateX(-90deg) translateZ(${half}px)` },
+    ];
+
+    return (
+      <div
+        key={`${x},${y},${z}`}
+        style={{
+          position: "absolute",
+          width: `${cubieSize}px`,
+          height: `${cubieSize}px`,
+          left: `-${half}px`,
+          top: `-${half}px`,
+          transformStyle: "preserve-3d",
+          transform: `translate3d(${x * cubieSize}px, ${y * cubieSize}px, ${z * cubieSize}px)`,
+        }}
+      >
+        {innerFaces.map(
+          (inner, i) =>
+            inner.cond && (
+              <div
+                key={`in-${i}`}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  transform: inner.transform,
+                  backgroundColor: "#0e1014",
+                  backfaceVisibility: "hidden",
+                }}
+              />
+            )
+        )}
+
+        {faceStickers.map((st) => {
+          const ch = facelets[st.idx];
+          const isHl = highlightIndices.has(st.idx);
+          return (
+            <div
+              key={st.face}
+              onClick={() => {
+                if (!isDragging) onSelectFace(st.face);
+              }}
+              style={{
+                position: "absolute",
+                inset: 0,
+                transform: st.transform,
+                backgroundColor: "#0b0d11",
+                padding: "3px",
+                backfaceVisibility: "hidden",
+              }}
+            >
+              <span
+                className="block h-full w-full rounded-[4px]"
+                style={{
+                  backgroundColor: STICKER_FILL[ch] || "#f8fafc",
+                  boxShadow: isHl
+                    ? "inset 0 0 0 3px var(--accent)"
+                    : "inset 0 1px 0 rgba(255,255,255,0.28)",
+                }}
+              />
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const turningCubies = animatingTurn
+    ? CUBIE_COORDS.filter(([x, y, z]) =>
+        isCubieInFace(x, y, z, animatingTurn.face)
+      )
+    : [];
+  const staticCubies = animatingTurn
+    ? CUBIE_COORDS.filter(
+        ([x, y, z]) => !isCubieInFace(x, y, z, animatingTurn.face)
+      )
+    : CUBIE_COORDS;
+
+  const turnTransform =
+    animatingTurn && animatingTurn.started
+      ? `rotate${animatingTurn.axis}(${animatingTurn.angleDeg}deg)`
+      : "rotateX(0deg)";
 
   return (
     <div
@@ -224,65 +417,41 @@ function InteractiveCube3D({
       onPointerCancel={onDragEnd}
       role="region"
       aria-label="Interactive 3D Rubik's cube — drag to rotate"
-      className="relative mx-auto flex h-48 w-full select-none items-center justify-center touch-none cursor-grab active:cursor-grabbing"
-      style={{ perspective: "680px" }}
+      className="relative mx-auto flex h-52 w-full select-none items-center justify-center touch-none cursor-grab active:cursor-grabbing"
+      style={{ perspective: "760px" }}
     >
       <div
         style={{
-          width: `${size}px`,
-          height: `${size}px`,
           position: "relative",
+          width: 0,
+          height: 0,
           transformStyle: "preserve-3d",
           transform: `rotateX(${rotX}deg) rotateY(${rotY}deg)`,
           transition: isDragging
             ? "none"
-            : "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)",
+            : "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
-        {faces.map((face) => {
-          const isTurning = activeTurnFace === face.key;
-          return (
-            <div
-              key={face.key}
-              onClick={() => {
-                if (!isDragging) onSelectFace(face.key);
-              }}
-              style={{
-                position: "absolute",
-                inset: 0,
-                transform: face.transform,
-                backfaceVisibility: "hidden",
-                backgroundColor: "#0b0d11",
-                borderRadius: "8px",
-                padding: "4px",
-                display: "grid",
-                gridTemplateColumns: "repeat(3, 1fr)",
-                gap: "4px",
-                boxShadow: isTurning
-                  ? "inset 0 0 0 2.5px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent)"
-                  : "inset 0 0 0 1px rgba(255,255,255,0.08)",
-              }}
-            >
-              {Array.from({ length: 9 }, (_, i) => {
-                const gIdx = face.offset + i;
-                const ch = facelets[gIdx];
-                const isHl = highlightIndices.has(gIdx);
-                return (
-                  <span
-                    key={i}
-                    className="block rounded-[4px] transition-colors duration-200"
-                    style={{
-                      backgroundColor: STICKER_FILL[ch] || "#f8fafc",
-                      boxShadow: isHl
-                        ? "inset 0 0 0 3px var(--accent)"
-                        : "inset 0 1px 0 rgba(255,255,255,0.28)",
-                    }}
-                  />
-                );
-              })}
-            </div>
-          );
-        })}
+        {/* Static cubies */}
+        {staticCubies.map(([x, y, z]) => renderCubie(x, y, z))}
+
+        {/* Turning layer group */}
+        {animatingTurn && (
+          <div
+            style={{
+              position: "absolute",
+              width: 0,
+              height: 0,
+              transformStyle: "preserve-3d",
+              transform: turnTransform,
+              transition: animatingTurn.started
+                ? `transform ${turnDurationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`
+                : "none",
+            }}
+          >
+            {turningCubies.map(([x, y, z]) => renderCubie(x, y, z))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -291,19 +460,16 @@ function InteractiveCube3D({
 function UnfoldedNet2D({
   facelets,
   activeFace,
-  activeTurnFace,
   highlightIndices,
   onSelectFace,
 }: {
   facelets: string;
   activeFace: string;
-  activeTurnFace: string | null;
   highlightIndices: Set<number>;
   onSelectFace: (f: string) => void;
 }) {
   const renderFace = (face: string, offset: number) => {
     const isActive = face === activeFace;
-    const isTurning = face === activeTurnFace;
     const meta = FACE_META[face];
     return (
       <button
@@ -313,7 +479,7 @@ function UnfoldedNet2D({
         onClick={() => onSelectFace(face)}
         title={`Inspect ${meta.name} (${face}) face`}
         className={`grid cursor-pointer grid-cols-3 gap-[2px] rounded p-[2px] transition-colors ${
-          isActive || isTurning
+          isActive
             ? "ring-2 ring-[var(--accent)]"
             : "hover:ring-1 hover:ring-[var(--ink-faint)]"
         }`}
@@ -339,7 +505,7 @@ function UnfoldedNet2D({
   };
 
   return (
-    <div className="mx-auto flex h-48 items-center justify-center">
+    <div className="mx-auto flex h-52 items-center justify-center">
       <div className="grid grid-cols-4 gap-1.5">
         <div />
         <div>{renderFace("U", 0)}</div>
@@ -529,8 +695,8 @@ export function CubeSolverDemo() {
   const [showAllMoves, setShowAllMoves] = useState<boolean>(false);
   const [sliceKey, setSliceKey] = useState<SliceKey>("real_glare");
 
-  // 3D cube orbit angles (drag-to-rotate + smooth preset/face orbits)
-  const [rotX, setRotX] = useState<number>(-26);
+  // Steady user-controlled 3D orbit (never auto-spins on moves)
+  const [rotX, setRotX] = useState<number>(-24);
   const [rotY, setRotY] = useState<number>(-34);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const dragRef = useRef<{
@@ -538,71 +704,109 @@ export function CubeSolverDemo() {
     startY: number;
     baseRotX: number;
     baseRotY: number;
-    moved: boolean;
   } | null>(null);
+
+  // Real animated 3D face turn state
+  const [animatingTurn, setAnimatingTurn] = useState<AnimatingTurn | null>(
+    null
+  );
+  const turnTimerRef = useRef<number | null>(null);
 
   const scan: ExportedScanPreset = CUBE_DEMO_SCANS[presetKey];
   const faceData = scan.faces[selectedFace] || scan.faces[scan.defaultFace];
+  const turnDurationMs = fastSpeed ? 210 : 340;
 
-  const orbitToFace = (face: string) => {
-    const meta = FACE_META[face];
-    if (!meta) return;
-    setRotX(meta.rotX);
-    setRotY(meta.rotY);
-  };
+  const cancelActiveTurn = useCallback(() => {
+    if (turnTimerRef.current !== null) {
+      window.clearTimeout(turnTimerRef.current);
+      turnTimerRef.current = null;
+    }
+    setAnimatingTurn(null);
+  }, []);
 
-  const handleSelectFace = (face: string) => {
-    setSelectedFace(face);
-    setSelectedStickerId(null);
-    orbitToFace(face);
-  };
+  // Animate one forward or backward move on the 3D cube, then settle into targetStep
+  const triggerAnimatedStep = useCallback(
+    (direction: "next" | "prev") => {
+      if (animatingTurn) return;
+      if (direction === "next" && stepIdx >= scan.moves.length) return;
+      if (direction === "prev" && stepIdx <= 0) return;
 
-  // Auto-play timer
+      setViewStage("decoded");
+      const move =
+        direction === "next" ? scan.moves[stepIdx] : scan.moves[stepIdx - 1];
+      const targetStep = direction === "next" ? stepIdx + 1 : stepIdx - 1;
+
+      if (vizMode !== "3d") {
+        setStepIdx(targetStep);
+        return;
+      }
+
+      const anim = getMoveAnimation(move.notation, direction === "prev");
+      setAnimatingTurn({ ...anim, started: false });
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setAnimatingTurn((curr) =>
+            curr ? { ...curr, started: true } : null
+          );
+        });
+      });
+
+      turnTimerRef.current = window.setTimeout(() => {
+        turnTimerRef.current = null;
+        setStepIdx(targetStep);
+        setAnimatingTurn(null);
+      }, turnDurationMs + 30);
+    },
+    [animatingTurn, stepIdx, scan.moves, vizMode, turnDurationMs]
+  );
+
+  // Clean up turn timer on unmount
+  useEffect(() => {
+    return () => {
+      if (turnTimerRef.current !== null) {
+        window.clearTimeout(turnTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Auto-play loop using animated 3D turns
   useEffect(() => {
     if (!playing) return;
+    if (animatingTurn) return;
     if (stepIdx >= scan.moves.length) {
       setPlaying(false);
       return;
     }
     const id = window.setTimeout(
       () => {
-        setStepIdx((prev) => {
-          const next = prev + 1;
-          if (next >= scan.moves.length) {
-            setPlaying(false);
-            return scan.moves.length;
-          }
-          return next;
-        });
+        triggerAnimatedStep("next");
       },
-      fastSpeed ? 420 : 760
+      fastSpeed ? 140 : 280
     );
     return () => window.clearTimeout(id);
-  }, [playing, stepIdx, scan.moves.length, fastSpeed]);
+  }, [
+    playing,
+    animatingTurn,
+    stepIdx,
+    scan.moves.length,
+    fastSpeed,
+    triggerAnimatedStep,
+  ]);
 
-  // Smoothly orbit the 3D cube so the active move's turning face is always visible
-  const activeMove = stepIdx < scan.moves.length ? scan.moves[stepIdx] : null;
-  const activeTurnFace =
-    stepIdx > 0 && stepIdx <= scan.moves.length
-      ? scan.moves[stepIdx - 1].notation[0]
-      : activeMove && playing
-        ? activeMove.notation[0]
-        : null;
-
-  useEffect(() => {
-    if (!activeTurnFace) return;
-    orbitToFace(activeTurnFace);
-  }, [activeTurnFace, stepIdx]);
+  const handleSelectFace = (face: string) => {
+    setSelectedFace(face);
+    setSelectedStickerId(null);
+  };
 
   const handlePresetChange = (next: PresetKey) => {
+    cancelActiveTurn();
     setPresetKey(next);
-    const defaultFace = CUBE_DEMO_SCANS[next].defaultFace;
-    setSelectedFace(defaultFace);
+    setSelectedFace(CUBE_DEMO_SCANS[next].defaultFace);
     setSelectedStickerId(null);
     setViewStage("decoded");
     setStepIdx(0);
     setPlaying(false);
-    orbitToFace(defaultFace);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -612,17 +816,18 @@ export function CubeSolverDemo() {
     if (e.key === "ArrowRight") {
       e.preventDefault();
       setPlaying(false);
-      setViewStage("decoded");
-      setStepIdx((s) => Math.min(scan.moves.length, s + 1));
+      triggerAnimatedStep("next");
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
       setPlaying(false);
-      setViewStage("decoded");
-      setStepIdx((s) => Math.max(0, s - 1));
+      triggerAnimatedStep("prev");
     } else if (e.key === " " && tag !== "BUTTON") {
       e.preventDefault();
       setViewStage("decoded");
-      if (stepIdx >= scan.moves.length) setStepIdx(0);
+      if (stepIdx >= scan.moves.length) {
+        cancelActiveTurn();
+        setStepIdx(0);
+      }
       setPlaying((p) => !p);
     }
   };
@@ -634,7 +839,6 @@ export function CubeSolverDemo() {
       startY: e.clientY,
       baseRotX: rotX,
       baseRotY: rotY,
-      moved: false,
     };
     setIsDragging(true);
   };
@@ -643,9 +847,6 @@ export function CubeSolverDemo() {
     if (!dragRef.current) return;
     const dx = e.clientX - dragRef.current.startX;
     const dy = e.clientY - dragRef.current.startY;
-    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
-      dragRef.current.moved = true;
-    }
     setRotY(dragRef.current.baseRotY + dx * 0.65);
     setRotX(Math.max(-80, Math.min(80, dragRef.current.baseRotX - dy * 0.65)));
   };
@@ -658,15 +859,14 @@ export function CubeSolverDemo() {
   const isShowingBack = Math.abs(((rotY % 360) + 360) % 360 - 180) < 90;
   const toggleFlipView = () => {
     if (isShowingBack) {
-      setRotX(-26);
+      setRotX(-24);
       setRotY(-34);
     } else {
-      setRotX(28);
+      setRotX(24);
       setRotY(146);
     }
   };
 
-  // Spotlight stickers: clicked sticker first (if any), then repaired, then lowest confidence
   const pickedSticker = selectedStickerId
     ? faceData.stickers.find((s) => s.id === selectedStickerId) ?? null
     : null;
@@ -698,6 +898,7 @@ export function CubeSolverDemo() {
       ? scan.rawFacelets
       : scan.stepStates[Math.min(stepIdx, scan.stepStates.length - 1)];
 
+  const activeMove = stepIdx < scan.moves.length ? scan.moves[stepIdx] : null;
   const slice = SLICES[sliceKey];
   const fullStage = slice.stages[slice.stages.length - 1];
   const lift = fullStage.exact - slice.stages[0].exact;
@@ -738,6 +939,7 @@ export function CubeSolverDemo() {
             aria-selected={tab === "benchmark"}
             onClick={() => {
               setPlaying(false);
+              cancelActiveTurn();
               setTab("benchmark");
             }}
             className={`min-h-[36px] cursor-pointer rounded px-3 py-1 font-medium transition-colors sm:min-h-0 sm:px-2.5 ${
@@ -772,7 +974,7 @@ export function CubeSolverDemo() {
 
       {showTerms && (
         <div className="mt-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 text-xs">
-          <dl className="grid gap-2 sm:grid-cols-2">
+          <dl className="grid gap-2.5 sm:grid-cols-2">
             {CUBE_TERMS.map((item) => (
               <div key={item.term}>
                 <dt className="font-mono-clean font-semibold text-[var(--ink)]">
@@ -794,6 +996,18 @@ export function CubeSolverDemo() {
           aria-labelledby="cube-tab-inspector"
           className="mt-4 space-y-4"
         >
+          {/* Plain-English Value Proposition Banner */}
+          <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+            <strong className="font-semibold text-[var(--ink)]">
+              Why this is hard:
+            </strong>{" "}
+            Trained only on 15 normal-light scans (never saw glare, dim, or warm
+            photos in training). When real-room lighting fools the camera, the
+            decoder combines calibrated color probabilities with physical
+            Rubik&apos;s cube rules to reject impossible states and auto-repair
+            misread stickers.
+          </p>
+
           {/* Step 1: Lighting Preset + Before/After Compare */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -828,7 +1042,7 @@ export function CubeSolverDemo() {
               {scan.repairedCount > 0 ? (
                 <div
                   role="group"
-                  aria-label="Compare before raw classifier vs after parity decoder"
+                  aria-label="Compare before raw camera vs after physics repair"
                   className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs"
                 >
                   <button
@@ -836,6 +1050,7 @@ export function CubeSolverDemo() {
                     aria-pressed={viewStage === "raw"}
                     onClick={() => {
                       setPlaying(false);
+                      cancelActiveTurn();
                       setStepIdx(0);
                       setViewStage("raw");
                     }}
@@ -857,7 +1072,7 @@ export function CubeSolverDemo() {
                         : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                     }`}
                   >
-                    After (Decoded)
+                    After (Repaired)
                   </button>
                 </div>
               ) : (
@@ -867,7 +1082,7 @@ export function CubeSolverDemo() {
               )}
             </div>
 
-            <p className="text-xs text-[var(--ink-muted)]">{scan.subtitle}</p>
+            <p className="text-xs text-[var(--ink-faint)]">{scan.subtitle}</p>
           </div>
 
           {/* Step 2: Side-by-side Real Capture & Interactive 3D Cube */}
@@ -925,23 +1140,27 @@ export function CubeSolverDemo() {
                   }
                 />
                 <p className="mt-2 text-center text-xs text-[var(--ink-faint)]">
-                  Click any sticker to inspect · Dashed ring dodges center logo
+                  Click any sticker to see probabilities · Dashed ring dodges
+                  logo
                 </p>
               </div>
 
-              {/* Clean divider-separated sticker probabilities (no 3rd-level nested cards) */}
+              {/* Plain-English Sticker Probability & Repair Reasoning */}
               <div className="space-y-2 border-t border-[var(--border)] pt-2.5">
                 <div className="flex items-center justify-between text-xs text-[var(--ink-faint)]">
                   <span>
                     {pickedSticker
                       ? `Inspecting ${pickedSticker.id}`
-                      : `Spotlight on ${faceData.face}`}
+                      : `Uncertain / repaired on ${faceData.face}`}
                   </span>
-                  <span className="font-mono-clean">Calibrated MLP</span>
+                  <span className="font-mono-clean">Model confidence</span>
                 </div>
                 <div className="divide-y divide-[var(--border)]">
                   {spotlightStickers.map((st) => (
-                    <div key={st.id} className="py-1.5 text-xs first:pt-0 last:pb-0">
+                    <div
+                      key={st.id}
+                      className="py-1.5 text-xs first:pt-0 last:pb-0"
+                    >
                       <div className="flex flex-wrap items-center justify-between gap-1">
                         <span className="font-mono-clean font-semibold text-[var(--ink)]">
                           {st.id}
@@ -952,9 +1171,9 @@ export function CubeSolverDemo() {
                           {st.top2.color} {(st.top2.prob * 100).toFixed(1)}%
                         </span>
                       </div>
-                      {st.repaired && (
+                      {st.repaired ? (
                         <p
-                          className="mt-0.5 font-mono-clean text-xs font-medium"
+                          className="mt-1 leading-snug"
                           style={{
                             color:
                               viewStage === "raw"
@@ -963,9 +1182,17 @@ export function CubeSolverDemo() {
                           }}
                         >
                           {viewStage === "raw"
-                            ? `Raw argmax misread as ${st.rawColor} (breaks parity)`
-                            : `Repaired ${st.rawColor} → ${st.decodedColor} via cubie parity`}
+                            ? `Camera misread as ${st.rawColor} — breaks physical cube rules.`
+                            : `Repaired ${st.rawColor} → ${st.decodedColor}: only physically legal piece that fits the full cube.`}
                         </p>
+                      ) : (
+                        !st.isCenter &&
+                        st.top1.prob < 0.9 && (
+                          <p className="mt-1 leading-snug text-[var(--ink-faint)]">
+                            Kept {st.decodedColor} — already fits a valid cube
+                            piece and 9-per-color count.
+                          </p>
+                        )
                       )}
                     </div>
                   ))}
@@ -973,16 +1200,16 @@ export function CubeSolverDemo() {
               </div>
             </div>
 
-            {/* Right: Draggable 3D Cube / 2D Net + Parity Gate */}
+            {/* Right: Steady Draggable 3D Cube with Real Animated Layer Turns */}
             <div className="flex flex-col justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--ink)]">
                   {viewStage === "raw" && stepIdx === 0
-                    ? "Raw Classifier State"
+                    ? "Raw Camera Guess"
                     : stepIdx === 0
-                      ? "Decoded Valid State"
+                      ? "Repaired Valid Cube"
                       : stepIdx === scan.moves.length
-                        ? "Solved State"
+                        ? "Solved Cube"
                         : `After Move ${stepIdx} (${scan.moves[stepIdx - 1]?.notation})`}
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -1038,7 +1265,8 @@ export function CubeSolverDemo() {
                       rotX={rotX}
                       rotY={rotY}
                       isDragging={isDragging}
-                      activeTurnFace={activeTurnFace}
+                      animatingTurn={animatingTurn}
+                      turnDurationMs={turnDurationMs}
                       highlightIndices={highlightSet}
                       onDragStart={handleDragStart}
                       onDragMove={handleDragMove}
@@ -1046,7 +1274,7 @@ export function CubeSolverDemo() {
                       onSelectFace={handleSelectFace}
                     />
                     <p className="text-center text-xs text-[var(--ink-faint)]">
-                      Drag cube to orbit 360° · Click any face to inspect photo
+                      Drag to rotate · Click any face to inspect its photo
                     </p>
                   </>
                 ) : (
@@ -1054,7 +1282,6 @@ export function CubeSolverDemo() {
                     <UnfoldedNet2D
                       facelets={displayedFacelets}
                       activeFace={selectedFace}
-                      activeTurnFace={activeTurnFace}
                       highlightIndices={highlightSet}
                       onSelectFace={handleSelectFace}
                     />
@@ -1065,27 +1292,29 @@ export function CubeSolverDemo() {
                 )}
               </div>
 
-              {/* Clean divider-separated Parity Status (no nested cards) */}
+              {/* Parity Gate Status */}
               <div className="border-t border-[var(--border)] pt-2.5 text-xs">
                 {viewStage === "raw" && !scan.rawValid ? (
                   <div>
                     <div className="font-semibold text-[var(--negative)]">
-                      Invalid Raw State (Blocked)
+                      Impossible Cube Blocked
                     </div>
                     <p className="mt-1 leading-relaxed text-[var(--ink-muted)]">
                       {scan.rawErrors.join(" · ")}. Switch to{" "}
-                      <strong className="text-[var(--ink)]">After (Decoded)</strong>{" "}
-                      to see the parity repair.
+                      <strong className="text-[var(--ink)]">
+                        After (Repaired)
+                      </strong>{" "}
+                      to watch the decoder fix every misread sticker.
                     </p>
                   </div>
                 ) : scan.repairedCount > 0 ? (
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-[var(--accent)]">
-                        {scan.repairedCount} Repaired Stickers
+                        {scan.repairedCount} Misread Stickers Auto-Repaired
                       </span>
                       <span className="font-mono-clean text-xs text-[var(--positive)]">
-                        Exact match · margin {scan.confidenceMargin}
+                        100% exact · margin {scan.confidenceMargin}
                       </span>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1127,7 +1356,8 @@ export function CubeSolverDemo() {
                       })}
                     </div>
                     <p className="mt-1.5 text-xs text-[var(--ink-faint)]">
-                      Orange dot on face tabs marks faces with repaired stickers.
+                      Click a chip to jump to that face photo (orange dot marks
+                      repaired faces).
                     </p>
                   </div>
                 ) : (
@@ -1136,7 +1366,7 @@ export function CubeSolverDemo() {
                       Valid Cube State Verified
                     </div>
                     <p className="mt-1 leading-relaxed text-[var(--ink-muted)]">
-                      All 54 stickers pass color-count and cubie-parity checks
+                      All 54 stickers pass color-count and physical piece checks
                       (margin{" "}
                       <span className="font-mono-clean">
                         {scan.confidenceMargin}
@@ -1149,15 +1379,15 @@ export function CubeSolverDemo() {
             </div>
           </div>
 
-          {/* Step 3: Verified Solution Scrubber & Playback */}
+          {/* Step 3: Animated Solution Playback */}
           <div className="space-y-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-[var(--ink)]">
-                  Verified Solution ({scan.moveCount} moves)
+                  Step-by-Step Solution ({scan.moveCount} moves)
                 </span>
                 <span className="font-mono-clean text-[var(--ink-faint)] tabular-nums">
-                  {scan.solveMs} ms
+                  solved in {scan.solveMs} ms
                 </span>
               </div>
               <span className="font-mono-clean text-xs font-medium text-[var(--positive)]">
@@ -1175,6 +1405,7 @@ export function CubeSolverDemo() {
                 aria-label="Solution playback step"
                 onChange={(e) => {
                   setPlaying(false);
+                  cancelActiveTurn();
                   setViewStage("decoded");
                   setStepIdx(Number(e.target.value));
                 }}
@@ -1190,9 +1421,7 @@ export function CubeSolverDemo() {
               <div className="min-w-0 flex-1" aria-live="polite">
                 <div className="flex items-center gap-2">
                   <span className="font-mono-clean text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
-                    {activeMove
-                      ? `Next · Step ${stepIdx + 1}`
-                      : "Solved"}
+                    {activeMove ? `Next · Step ${stepIdx + 1}` : "Solved"}
                   </span>
                   {activeMove && (
                     <span className="font-mono-clean rounded border border-[var(--border)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-xs font-bold text-[var(--ink)]">
@@ -1210,13 +1439,13 @@ export function CubeSolverDemo() {
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
-                  disabled={stepIdx === 0}
+                  disabled={stepIdx === 0 && !animatingTurn}
                   aria-label="Reset to start"
                   onClick={() => {
                     setPlaying(false);
+                    cancelActiveTurn();
                     setViewStage("decoded");
                     setStepIdx(0);
-                    orbitToFace(selectedFace);
                   }}
                   className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg-subtle)] px-2 py-1 text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0"
                 >
@@ -1225,12 +1454,11 @@ export function CubeSolverDemo() {
                 </button>
                 <button
                   type="button"
-                  disabled={stepIdx === 0}
+                  disabled={stepIdx === 0 || Boolean(animatingTurn)}
                   aria-label="Previous move"
                   onClick={() => {
                     setPlaying(false);
-                    setViewStage("decoded");
-                    setStepIdx((s) => Math.max(0, s - 1));
+                    triggerAnimatedStep("prev");
                   }}
                   className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0"
                 >
@@ -1241,7 +1469,10 @@ export function CubeSolverDemo() {
                   type="button"
                   onClick={() => {
                     setViewStage("decoded");
-                    if (stepIdx >= scan.moves.length) setStepIdx(0);
+                    if (stepIdx >= scan.moves.length) {
+                      cancelActiveTurn();
+                      setStepIdx(0);
+                    }
                     setPlaying((p) => !p);
                   }}
                   className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded bg-[var(--accent)] px-3 py-1 text-xs font-semibold text-white transition-opacity hover:opacity-90 sm:min-h-0"
@@ -1260,12 +1491,13 @@ export function CubeSolverDemo() {
                 </button>
                 <button
                   type="button"
-                  disabled={stepIdx >= scan.moves.length}
+                  disabled={
+                    stepIdx >= scan.moves.length || Boolean(animatingTurn)
+                  }
                   aria-label="Next move"
                   onClick={() => {
                     setPlaying(false);
-                    setViewStage("decoded");
-                    setStepIdx((s) => Math.min(scan.moves.length, s + 1));
+                    triggerAnimatedStep("next");
                   }}
                   className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0"
                 >
@@ -1284,7 +1516,7 @@ export function CubeSolverDemo() {
               </div>
             </div>
 
-            {/* Collapsible full move list (keeps default UI uncluttered) */}
+            {/* Collapsible full move list */}
             <div className="border-t border-[var(--border)] pt-2.5">
               <button
                 type="button"
@@ -1313,6 +1545,7 @@ export function CubeSolverDemo() {
                         title={m.description}
                         onClick={() => {
                           setPlaying(false);
+                          cancelActiveTurn();
                           setViewStage("decoded");
                           setStepIdx(idx);
                         }}

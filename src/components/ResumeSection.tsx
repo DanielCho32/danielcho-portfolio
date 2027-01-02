@@ -80,7 +80,7 @@ export function ResumeSection() {
               <p className="text-xs text-[var(--ink-faint)]">{item.location}</p>
             </div>
 
-            <ul className="max-w-[65ch] space-y-2.5 text-[15px] leading-[1.65] text-[var(--ink-muted)]">
+            <ul className="max-w-[65ch] space-y-2.5 text-base leading-[1.65] text-[var(--ink-muted)]">
               {item.story.map((bullet, i) => (
                 <li key={i} className="flex gap-3">
                   <span
@@ -122,7 +122,7 @@ export function ResumeSection() {
               </div>
 
               <div className="max-w-[65ch] space-y-2">
-                <p className="text-[15px] font-medium text-[var(--ink)]">
+                <p className="text-base font-medium text-[var(--ink)]">
                   {edu.degree}
                 </p>
                 {edu.coursework && edu.coursework.length > 0 && (
