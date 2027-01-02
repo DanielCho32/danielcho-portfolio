@@ -1089,14 +1089,14 @@ export function CubeSolverDemo() {
           <div className="grid gap-4 sm:grid-cols-2">
             {/* Left: Real Cropped Photo + Clickable Sticker Inspector */}
             <div className="flex flex-col justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[var(--ink)]">
-                  Real Capture · {faceData.color} ({faceData.face})
+              <div className="space-y-2">
+                <span className="block text-xs font-semibold text-[var(--ink)]">
+                  Real Capture · {faceData.color} Face ({FACE_META[faceData.face]?.name ?? faceData.face})
                 </span>
                 <div
                   role="group"
-                  aria-label="Select cube face to inspect"
-                  className="flex items-center gap-1"
+                  aria-label="Select cube face color to inspect"
+                  className="flex flex-wrap items-center gap-1.5"
                 >
                   {FACE_ORDER.map((f) => {
                     const active = f === selectedFace;
@@ -1107,15 +1107,20 @@ export function CubeSolverDemo() {
                         key={f}
                         type="button"
                         aria-pressed={active}
-                        aria-label={`${meta.name} face (${meta.color})${hasRepair ? ", has repaired stickers" : ""}`}
+                        aria-label={`${meta.color} face (${meta.name})${hasRepair ? ", has repaired stickers" : ""}`}
                         onClick={() => handleSelectFace(f)}
-                        className={`relative min-h-[34px] min-w-[28px] cursor-pointer rounded border px-1.5 py-0.5 font-mono-clean text-xs font-semibold transition-colors sm:min-h-0 sm:min-w-0 ${
+                        className={`relative inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-medium transition-colors sm:min-h-0 ${
                           active
                             ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
                             : "border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
                         }`}
                       >
-                        {f}
+                        <span
+                          aria-hidden="true"
+                          className="h-2.5 w-2.5 shrink-0 rounded-[2px] border border-black/25"
+                          style={{ backgroundColor: STICKER_FILL[f] }}
+                        />
+                        {meta.color}
                         {hasRepair && (
                           <span
                             aria-hidden="true"
@@ -1151,7 +1156,7 @@ export function CubeSolverDemo() {
                   <span>
                     {pickedSticker
                       ? `Inspecting ${pickedSticker.id}`
-                      : `Uncertain / repaired on ${faceData.face}`}
+                      : `Uncertain / repaired on ${faceData.color} face`}
                   </span>
                   <span className="font-mono-clean">Model confidence</span>
                 </div>

@@ -118,6 +118,7 @@ interface EngineSnapshot {
   paper_trading: {
     by_model: PaperModelRow[];
     recent_bets?: RecentBet[];
+    bet_history?: RecentBet[];
     equity_curves?: Record<string, EquityPoint[]>;
     date_range?: { start: string; end: string };
   };
@@ -755,6 +756,10 @@ export function NbaBettingDemo() {
 
   const [mode, setMode] = useState<"overview" | "interactive">("overview");
   const [tab, setTab] = useState<"sandbox" | "picks">("sandbox");
+  const [showFullHistory, setShowFullHistory] = useState(false);
+  const [historyFilter, setHistoryFilter] = useState<
+    "ALL" | "WIN" | "LOSS" | "PENDING"
+  >("ALL");
   const [sandboxPropStat, setSandboxPropStat] = useState<"pts" | "ast">("pts");
   const [showModelPerformance, setShowModelPerformance] = useState(false);
   const [teamCode, setTeamCode] = useState("HOU");
@@ -1644,24 +1649,113 @@ export function NbaBettingDemo() {
           )}
 
           {/* TAB 2: Model Picks (Continuous Automated Log) */}
-          {tab === "picks" && (
-            <div className="mt-3 space-y-3">
-              <p className="max-w-[65ch] text-xs leading-relaxed text-[var(--ink-muted)]">
-                Every pick below is logged automatically at{" "}
-                <strong className="text-[var(--ink)]">6:00 PM ET</strong> and
-                graded at{" "}
-                <strong className="text-[var(--ink)]">9:00 AM ET</strong> the
-                next morning. These are live pre-tip paper bets from the most
-                recent NBA slate, so not every pick wins. Select any row to
-                inspect that team.
-              </p>
+          {tab === "picks" && (() => {
+            const allHistory = data.paper_trading.bet_history ?? [];
+            const hasFullHistory = allHistory.length > 0;
+            const displayedBets =
+              showFullHistory && hasFullHistory
+                ? allHistory.filter((b) =>
+                    historyFilter === "ALL" ? true : b.status === historyFilter
+                  )
+                : (data.paper_trading.recent_bets ?? []);
+            const winsCount = allHistory.filter((b) => b.status === "WIN").length;
+            const lossesCount = allHistory.filter(
+              (b) => b.status === "LOSS"
+            ).length;
+            const pendingCount = allHistory.filter(
+              (b) => b.status === "PENDING"
+            ).length;
 
-              {data.paper_trading.recent_bets &&
-              data.paper_trading.recent_bets.length > 0 ? (
+            return (
+            <div className="mt-3 space-y-3">
+              <div className="space-y-1.5 text-xs leading-relaxed text-[var(--ink-muted)]">
+                <p>
+                  <strong className="text-[var(--ink)]">
+                    {showFullHistory && hasFullHistory
+                      ? `Showing full v2.1 pick history (${allHistory.length} logged pre-tip picks: ${winsCount}W–${lossesCount}L${pendingCount > 0 ? `, ${pendingCount} pending` : ""}).`
+                      : "Showing the top 10 highest-EV picks from the latest slate (no hard cap on daily bets)."}
+                  </strong>{" "}
+                  Every pick is logged automatically at{" "}
+                  <strong className="text-[var(--ink)]">6:00 PM ET</strong> and
+                  graded at{" "}
+                  <strong className="text-[var(--ink)]">9:00 AM ET</strong> the
+                  next morning, so not every pick wins. Select any row to
+                  inspect that team.
+                </p>
+
+                {hasFullHistory && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div
+                      role="group"
+                      aria-label="Pick list scope"
+                      className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs"
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={!showFullHistory}
+                        onClick={() => setShowFullHistory(false)}
+                        className={`min-h-[32px] cursor-pointer rounded px-2.5 py-0.5 font-medium transition-colors sm:min-h-0 ${
+                          !showFullHistory
+                            ? "bg-[var(--ink)] text-[var(--bg)]"
+                            : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                        }`}
+                      >
+                        Latest Slate ({data.paper_trading.recent_bets?.length ?? 0})
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={showFullHistory}
+                        onClick={() => setShowFullHistory(true)}
+                        className={`min-h-[32px] cursor-pointer rounded px-2.5 py-0.5 font-medium transition-colors sm:min-h-0 ${
+                          showFullHistory
+                            ? "bg-[var(--ink)] text-[var(--bg)]"
+                            : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                        }`}
+                      >
+                        Full History ({allHistory.length})
+                      </button>
+                    </div>
+
+                    {showFullHistory && (
+                      <div className="flex flex-wrap items-center gap-1 font-mono-clean text-[11px]">
+                        {(["ALL", "WIN", "LOSS", "PENDING"] as const).map(
+                          (f) => (
+                            <button
+                              key={f}
+                              type="button"
+                              aria-pressed={historyFilter === f}
+                              onClick={() => setHistoryFilter(f)}
+                              className={`cursor-pointer rounded border px-2 py-0.5 transition-colors ${
+                                historyFilter === f
+                                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                              }`}
+                            >
+                              {f === "ALL"
+                                ? `All (${allHistory.length})`
+                                : f === "WIN"
+                                  ? `Wins (${winsCount})`
+                                  : f === "LOSS"
+                                    ? `Losses (${lossesCount})`
+                                    : `Pending (${pendingCount})`}
+                            </button>
+                          )
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {displayedBets.length > 0 ? (
                 <div className="rounded-md bg-[var(--surface)]">
                   {/* Mobile stacked cards (no sideways clipping on phones) */}
-                  <div className="divide-y divide-[var(--border)] sm:hidden">
-                    {data.paper_trading.recent_bets.map((bet, idx) => {
+                  <div
+                    className={`divide-y divide-[var(--border)] sm:hidden ${
+                      showFullHistory ? "max-h-[460px] overflow-y-auto" : ""
+                    }`}
+                  >
+                    {displayedBets.map((bet, idx) => {
                       const statusStyle =
                         bet.status === "WIN"
                           ? "bg-emerald-500/15 text-[var(--positive)]"
@@ -1738,9 +1832,13 @@ export function NbaBettingDemo() {
                   </div>
 
                   {/* Desktop full table */}
-                  <div className="hidden overflow-x-auto sm:block">
+                  <div
+                    className={`hidden overflow-x-auto sm:block ${
+                      showFullHistory ? "max-h-[460px] overflow-y-auto" : ""
+                    }`}
+                  >
                     <table className="w-full text-left text-xs">
-                    <thead>
+                    <thead className="sticky top-0 z-10 bg-[var(--surface)]">
                       <tr className="border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--ink-faint)]">
                         <th className="px-2.5 py-1.5 font-medium">Player</th>
                         <th className="px-2 py-1.5 font-medium">Pick (DK)</th>
@@ -1757,7 +1855,7 @@ export function NbaBettingDemo() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border)] font-mono-clean text-[11px] tabular-nums">
-                      {data.paper_trading.recent_bets.map((bet, idx) => {
+                      {displayedBets.map((bet, idx) => {
                         const statusStyle =
                           bet.status === "WIN"
                             ? "bg-emerald-500/15 text-[var(--positive)]"
@@ -1870,18 +1968,18 @@ export function NbaBettingDemo() {
                       v2.1 only bets when Expected Value (EV) is between +4% and
                       +18% (skipping low-edge noise below 4% and late-injury
                       traps above 18%), strictly ≥5 min before tip-off, capped
-                      at 2.0u Quarter-Kelly. Showing the top 10 highest-EV picks
-                      from the latest slate (no hard cap on daily bets).
+                      at 2.0u Quarter-Kelly.
                     </p>
                   </div>
                 </div>
               ) : (
                 <div className="rounded-md bg-[var(--surface)] p-4 text-center text-xs text-[var(--ink-muted)]">
-                  No active pre-tip picks logged for the latest slate.
+                  No picks match this filter.
                 </div>
               )}
             </div>
-          )}
+            );
+          })()}
 
           {/* TAB 3: Lineup Sandbox */}
           {tab === "sandbox" && (
