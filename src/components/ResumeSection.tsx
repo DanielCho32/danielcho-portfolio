@@ -62,37 +62,37 @@ export function ResumeSection() {
         </div>
       </div>
 
-      {/* Work Experience — Left aligned: Company - Position Title | Date Start - Date End */}
-      <div className="mt-7 space-y-8">
+      {/* Work Experience — 2-column editorial layout for effortless dark-mode scanning */}
+      <div className="mt-8 space-y-9">
         {portfolio.experience.map((item) => (
-          <div key={`${item.company}-${item.period}`}>
-            <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-4">
-              <h3 className="text-base leading-snug text-[var(--ink)]">
-                <span className="font-semibold">{item.company}</span>
-                <span className="text-[var(--ink-muted)]"> - </span>
-                <em className="font-normal text-[var(--ink)]">{item.role}</em>
-                <span
-                  aria-hidden="true"
-                  className="mx-2 hidden text-[var(--ink-faint)] sm:inline"
-                >
-                  |
-                </span>
-                <span className="mt-0.5 block font-mono-clean text-xs whitespace-nowrap text-[var(--ink-muted)] tabular-nums sm:mt-0 sm:inline">
-                  {item.period}
-                </span>
+          <div
+            key={`${item.company}-${item.period}`}
+            className="grid gap-3 md:grid-cols-[230px_1fr] md:gap-8"
+          >
+            <div className="space-y-1">
+              <h3 className="text-base font-semibold leading-snug text-[var(--ink)]">
+                {item.company}
               </h3>
-              <span className="text-xs text-[var(--ink-faint)]">
-                {item.location}
-              </span>
+              <p className="text-sm text-[var(--ink-muted)]">{item.role}</p>
+              <p className="pt-0.5 font-mono-clean text-xs text-[var(--ink-faint)] tabular-nums">
+                {item.period}
+              </p>
+              <p className="text-xs text-[var(--ink-faint)]">{item.location}</p>
             </div>
 
-            <div className="mt-3 max-w-3xl space-y-3 text-[15px] leading-relaxed text-[var(--ink-muted)]">
-              {item.story.map((paragraph, i) => (
-                <p key={i}>
-                  <HighlightedText text={paragraph} />
-                </p>
+            <ul className="max-w-[65ch] space-y-2.5 text-[15px] leading-[1.65] text-[var(--ink-muted)]">
+              {item.story.map((bullet, i) => (
+                <li key={i} className="flex gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]/80"
+                  />
+                  <span>
+                    <HighlightedText text={bullet} />
+                  </span>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         ))}
       </div>
@@ -103,38 +103,37 @@ export function ResumeSection() {
           Education
         </h2>
 
-        <div className="mt-6 space-y-4">
+        <div className="mt-6 space-y-6">
           {portfolio.education.map((edu) => (
-            <div key={edu.school}>
-              <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-4">
-                <h3 className="text-base leading-snug text-[var(--ink)]">
-                  <span className="font-semibold">{edu.school}</span>
-                  <span className="text-[var(--ink-muted)]"> - </span>
-                  <em className="font-normal text-[var(--ink)]">
-                    {edu.degree}
-                  </em>
-                  <span
-                    aria-hidden="true"
-                    className="mx-2 hidden text-[var(--ink-faint)] sm:inline"
-                  >
-                    |
-                  </span>
-                  <span className="mt-0.5 block font-mono-clean text-xs whitespace-nowrap text-[var(--ink-muted)] tabular-nums sm:mt-0 sm:inline">
-                    {edu.period}
-                  </span>
+            <div
+              key={edu.school}
+              className="grid gap-3 md:grid-cols-[230px_1fr] md:gap-8"
+            >
+              <div className="space-y-1">
+                <h3 className="text-base font-semibold leading-snug text-[var(--ink)]">
+                  {edu.school}
                 </h3>
-                <span className="text-xs text-[var(--ink-faint)]">
-                  {edu.location}
-                </span>
-              </div>
-              {edu.coursework && edu.coursework.length > 0 && (
-                <p className="mt-2.5 max-w-3xl text-[15px] text-[var(--ink-muted)]">
-                  <span className="font-medium text-[var(--ink)]">
-                    Relevant Coursework:
-                  </span>{" "}
-                  {edu.coursework.join(", ")}
+                <p className="font-mono-clean text-xs text-[var(--ink-faint)] tabular-nums">
+                  {edu.period}
                 </p>
-              )}
+                <p className="text-xs text-[var(--ink-faint)]">
+                  {edu.location}
+                </p>
+              </div>
+
+              <div className="max-w-[65ch] space-y-2">
+                <p className="text-[15px] font-medium text-[var(--ink)]">
+                  {edu.degree}
+                </p>
+                {edu.coursework && edu.coursework.length > 0 && (
+                  <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
+                    <span className="font-medium text-[var(--ink)]">
+                      Relevant Coursework:
+                    </span>{" "}
+                    {edu.coursework.join(", ")}
+                  </p>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -150,10 +149,10 @@ export function ResumeSection() {
           {portfolio.skills.map((group) => (
             <div
               key={group.label}
-              className="grid gap-1 sm:grid-cols-[155px_1fr] sm:gap-6"
+              className="grid gap-1 md:grid-cols-[230px_1fr] md:gap-8"
             >
               <dt className="font-medium text-[var(--ink)]">{group.label}</dt>
-              <dd className="max-w-3xl leading-relaxed text-[var(--ink-muted)]">
+              <dd className="max-w-[65ch] leading-relaxed text-[var(--ink-muted)]">
                 {group.items.join(", ")}
               </dd>
             </div>

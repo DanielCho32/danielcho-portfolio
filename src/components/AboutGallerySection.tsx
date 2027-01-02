@@ -168,131 +168,189 @@ export function AboutGallerySection() {
         {portfolio.about.heading}
       </h2>
 
-      <div className="mt-4 max-w-3xl space-y-3.5 text-[15px] leading-relaxed text-[var(--ink-muted)]">
+      <div className="mt-4 max-w-[65ch] space-y-3.5 text-[15px] leading-relaxed text-[var(--ink-muted)]">
         {portfolio.about.paragraphs.map((p, idx) => (
           <p key={idx}>{p}</p>
         ))}
       </div>
 
-      {/* Album selector cards */}
-      <div className="mt-9">
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-sm font-semibold tracking-tight text-[var(--ink)]">
-            Photo albums
-          </h3>
-          <span className="text-xs text-[var(--ink-faint)]">
-            Select an album to expand
-          </span>
-        </div>
-
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          {portfolio.about.albums.map((album) => {
-            const isOpen = album.id === openAlbumId;
-            return (
-              <button
-                key={album.id}
-                type="button"
-                onClick={() => toggleAlbum(album.id)}
-                aria-expanded={isOpen}
-                className={`group cursor-pointer overflow-hidden rounded-lg border text-left transition-all ${
-                  isOpen
-                    ? "border-[var(--accent)] ring-1 ring-[var(--accent)]"
-                    : "border-[var(--border)] hover:border-[var(--ink-faint)]"
-                } bg-[var(--surface)]`}
-              >
-                <PhotoFrame src={album.cover} alt={album.title} />
-
-                <div className="p-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-clean text-[11px] font-medium uppercase tracking-wider text-[var(--accent)]">
-                      {album.category}
-                    </span>
-                    <span className="font-mono-clean text-[11px] text-[var(--ink-faint)] tabular-nums">
-                      {album.photos.length} photos
-                    </span>
-                  </div>
-
-                  <div className="mt-1 flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-[var(--ink)]">
-                      {album.title}
-                    </span>
-                    <ChevronDown
-                      aria-hidden="true"
-                      className={`h-4 w-4 shrink-0 text-[var(--ink-faint)] transition-transform duration-200 ${
-                        isOpen ? "rotate-180 text-[var(--accent)]" : ""
-                      }`}
-                    />
-                  </div>
-
-                  <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                    {album.subtitle}
-                  </p>
+      {/* Photo Gallery: visible 35mm contact sheet for single roll, or album selector grid when multiple */}
+      {portfolio.about.albums.length === 1 ? (
+        (() => {
+          const roll = portfolio.about.albums[0];
+          return (
+            <div className="mt-9">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                  <span className="font-mono-clean text-xs font-medium uppercase tracking-wider text-[var(--accent)]">
+                    {roll.category}
+                  </span>
+                  <h3 className="font-display text-lg font-medium text-[var(--ink)]">
+                    {roll.title}
+                  </h3>
+                  <span className="font-mono-clean text-xs text-[var(--ink-faint)]">
+                    {roll.subtitle}
+                  </span>
                 </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Expanded album view */}
-        {activeAlbum && (
-          <div
-            ref={expandedPanelRef}
-            className="mt-6 scroll-mt-20 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3.5">
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--ink-faint)]">
-                  {activeAlbum.category}
-                </p>
-                <h4 className="text-base font-semibold text-[var(--ink)]">
-                  {activeAlbum.title}
-                </h4>
+                <span className="font-mono-clean text-xs text-[var(--ink-faint)] tabular-nums">
+                  {roll.photos.length} frames · click to inspect
+                </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setOpenAlbumId(null)}
-                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] sm:min-h-0 sm:px-2.5 sm:py-1"
-              >
-                Close
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-              {activeAlbum.photos.map((photo, idx) => (
-                <figure
-                  key={photo.src}
-                  className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)] transition-colors hover:border-[var(--ink-faint)]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => openLightbox(activeAlbum, idx)}
-                    className="group block w-full cursor-pointer text-left"
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {roll.photos.map((photo, idx) => (
+                  <figure
+                    key={photo.src}
+                    className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] transition-colors hover:border-[var(--accent)]"
                   >
-                    <PhotoFrame src={photo.src} alt={photo.label} />
-                    <figcaption className="px-3 py-2.5">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <p className="text-sm font-medium text-[var(--ink)]">
-                          {photo.label}
-                        </p>
-                        <span className="font-mono-clean text-[11px] text-[var(--ink-faint)] tabular-nums">
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
-                      </div>
-                      {photo.note && (
-                        <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                          {photo.note}
-                        </p>
-                      )}
-                    </figcaption>
-                  </button>
-                </figure>
-              ))}
+                    <button
+                      type="button"
+                      onClick={() => openLightbox(roll, idx)}
+                      className="group block w-full cursor-pointer text-left"
+                    >
+                      <PhotoFrame src={photo.src} alt={photo.label} />
+                      <figcaption className="px-3.5 py-2.5">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <p className="text-sm font-medium text-[var(--ink)] transition-colors group-hover:text-[var(--accent)]">
+                            {photo.label}
+                          </p>
+                          <span className="font-mono-clean text-xs text-[var(--ink-faint)] tabular-nums">
+                            {String(idx + 1).padStart(2, "0")}A
+                          </span>
+                        </div>
+                        {photo.note && (
+                          <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                            {photo.note}
+                          </p>
+                        )}
+                      </figcaption>
+                    </button>
+                  </figure>
+                ))}
+              </div>
             </div>
+          );
+        })()
+      ) : (
+        <div className="mt-9">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold tracking-tight text-[var(--ink)]">
+              Photo albums
+            </h3>
+            <span className="text-xs text-[var(--ink-faint)]">
+              Select an album to expand
+            </span>
           </div>
-        )}
-      </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            {portfolio.about.albums.map((album) => {
+              const isOpen = album.id === openAlbumId;
+              return (
+                <button
+                  key={album.id}
+                  type="button"
+                  onClick={() => toggleAlbum(album.id)}
+                  aria-expanded={isOpen}
+                  className={`group cursor-pointer overflow-hidden rounded-lg border text-left transition-all ${
+                    isOpen
+                      ? "border-[var(--accent)] ring-1 ring-[var(--accent)]"
+                      : "border-[var(--border)] hover:border-[var(--ink-faint)]"
+                  } bg-[var(--surface)]`}
+                >
+                  <PhotoFrame src={album.cover} alt={album.title} />
+
+                  <div className="p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-clean text-[11px] font-medium uppercase tracking-wider text-[var(--accent)]">
+                        {album.category}
+                      </span>
+                      <span className="font-mono-clean text-[11px] text-[var(--ink-faint)] tabular-nums">
+                        {album.photos.length} photos
+                      </span>
+                    </div>
+
+                    <div className="mt-1 flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-[var(--ink)]">
+                        {album.title}
+                      </span>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={`h-4 w-4 shrink-0 text-[var(--ink-faint)] transition-transform duration-200 ${
+                          isOpen ? "rotate-180 text-[var(--accent)]" : ""
+                        }`}
+                      />
+                    </div>
+
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      {album.subtitle}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Expanded album view */}
+          {activeAlbum && (
+            <div
+              ref={expandedPanelRef}
+              className="mt-6 scroll-mt-20 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3.5">
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--ink-faint)]">
+                    {activeAlbum.category}
+                  </p>
+                  <h4 className="text-base font-semibold text-[var(--ink)]">
+                    {activeAlbum.title}
+                  </h4>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setOpenAlbumId(null)}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] sm:min-h-0 sm:px-2.5 sm:py-1"
+                >
+                  Close
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+                {activeAlbum.photos.map((photo, idx) => (
+                  <figure
+                    key={photo.src}
+                    className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)] transition-colors hover:border-[var(--ink-faint)]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => openLightbox(activeAlbum, idx)}
+                      className="group block w-full cursor-pointer text-left"
+                    >
+                      <PhotoFrame src={photo.src} alt={photo.label} />
+                      <figcaption className="px-3 py-2.5">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <p className="text-sm font-medium text-[var(--ink)]">
+                            {photo.label}
+                          </p>
+                          <span className="font-mono-clean text-[11px] text-[var(--ink-faint)] tabular-nums">
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+                        </div>
+                        {photo.note && (
+                          <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                            {photo.note}
+                          </p>
+                        )}
+                      </figcaption>
+                    </button>
+                  </figure>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Lightbox modal */}
       {lightbox && currentPhoto && (

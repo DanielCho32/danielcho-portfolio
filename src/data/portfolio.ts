@@ -11,6 +11,7 @@ export interface Project {
   id: string;
   title: string;
   shortSummary: string;
+  proof?: string;
   summary: ProjectWriteup;
   technical: ProjectWriteup;
   category: "Finance" | "Data & ML";
@@ -96,29 +97,31 @@ export const portfolio = {
       role: "Business Analyst Intern",
       company: "Goeasy",
       location: "Mississauga, ON",
-      period: "Sep 2025 - Apr 2026",
+      period: "Sep 2025 – Apr 2026",
       story: [
-        "Worked on the risk and analytics side, starting with a PySpark/Databricks pipeline built with a team of interns to clean 5M+ job-title records and match them against 27,000+ National Occupational Classification (NOC) titles using RapidFuzz with custom token-penalty scoring. On top of that data, I trained calibrated Random Forest models (TF-IDF, isotonic calibration, tracked in MLflow) that matched fuzzy-match labels on 95% of held-out high-confidence titles.",
-        "Using those occupation and education tiers, I segmented the loan portfolio to isolate the ~6% highest-loss applicants (~1.8× the default rate of lower-risk segments), projecting ~$5–7M in annualized loss savings for the risk team. I also flagged a systematic mismatch between loan principal thresholds and insurance product durations—quantifying a ~$1.5M annualized revenue opportunity presented to senior product leadership.",
+        "Built a PySpark/Databricks pipeline with a team of interns to clean 5M+ job-title records and match them against 27,000+ National Occupational Classification (NOC) titles via RapidFuzz with custom token-penalty scoring.",
+        "Trained calibrated Random Forest models (TF-IDF, isotonic calibration, MLflow) that matched fuzzy-match labels on 95% of held-out high-confidence titles.",
+        "Segmented the loan portfolio by occupation and education tier to isolate the ~6% highest-loss applicants (~1.8× higher default rate), projecting ~$5–7M in annualized loss savings, and uncovered a loan-threshold vs. insurance-duration mismatch worth ~$1.5M in annualized revenue.",
       ],
     },
     {
       role: "GIS Engineer Intern",
       company: "Purolator",
       location: "Mississauga, ON",
-      period: "Jan 2025 - Apr 2025",
+      period: "Jan 2025 – Apr 2025",
       story: [
-        "Led a geocoding vendor evaluation across 27,000+ address records—defining accuracy KPIs, benchmarking three vendors against known control points, and automating distance-error validation in Python to replace manual spot-checks. We identified a vendor with ~10% higher accuracy than Purolator's existing solution and presented the benchmark results and trade-offs to senior management to inform the final selection.",
-        "I also wrote and executed test cases for a critical ArcMap-to-ArcGIS Pro software migration, partnering with Operations and IT to verify data integrity before rollout.",
+        "Led a geocoding vendor benchmark across 27,000+ address records, automating Python distance-error validation against control points to identify a vendor with ~10% higher accuracy than the incumbent.",
+        "Authored and executed test suites for an ArcMap-to-ArcGIS Pro migration alongside Operations and IT to verify data integrity before rollout.",
       ],
     },
     {
       role: "Business Analyst Intern",
       company: "Scotiabank",
       location: "Toronto, ON",
-      period: "May 2024 - Aug 2024",
+      period: "May 2024 – Aug 2024",
       story: [
-        "Spent the summer on compliance and risk—mapping incoming regulatory guidelines against 200+ existing risk policies and presenting consolidated findings to senior management. I also monitored and managed WhatsApp usage on company-issued phones, driving an over 90% improvement in compliance with communications policies.",
+        "Mapped incoming regulatory guidelines against 200+ existing risk policies and presented consolidated gap findings to senior management.",
+        "Monitored and managed WhatsApp usage on company-issued devices, driving an over 90% improvement in communications policy compliance.",
       ],
     },
   ] as ExperienceItem[],
@@ -144,6 +147,7 @@ export const portfolio = {
       title: "NBA Prop Engine",
       shortSummary:
         "A lineup-aware forecasting engine that predicts NBA player points and assists and tracks live pre-game paper bets against DraftKings lines.",
+      proof: "4.48 PTS MAE · Live twice-daily paper bets",
       summary: {
         intro:
           "As a math student and huge NBA fan, I wanted to see how close a solo, custom-built model could get to sportsbooks that spend millions pricing player props, and whether I could find a real edge over an entire season. Basic projections (like the last 5 games or season averages) miss how much of short-term streaks are just variance and how injuries reshape a team’s rotation. To address those gaps, I built an engine from the ground up to price points and assists.",
@@ -177,6 +181,7 @@ export const portfolio = {
       title: "Lighting-Invariant Cube Solver",
       shortSummary:
         "A computer vision and constrained-inference Rubik's cube scanner that generalizes zero-shot across warm, dim, and high-glare lighting, repairs misreads via parity laws, and guides solves in 3D.",
+      proof: "100% zero-shot recovery · 41 real scans",
       summary: {
         intro:
           "Most webcam Rubik's cube solvers break the moment you leave bright daylight because warm lamps, dim rooms, and sticker glare shift how colors look to a camera. I wanted to build a scanner that works reliably in real rooms, lets you show the six sides in any order without pressing buttons, and walks even a complete beginner through the solution using an animated 3D cube.",
@@ -210,6 +215,7 @@ export const portfolio = {
       title: "Options Pricing Calculator",
       shortSummary:
         "An interactive pricing tool comparing Black-Scholes and binomial models for European and American options, with live Greeks and volatility surfaces.",
+      proof: "Black-Scholes vs CRR · Live Greeks & vol surface",
       summary: {
         intro:
           "I built this calculator to turn textbook derivatives pricing into something visual and interactive. Instead of plugging numbers into a single formula, it lets you compare how closed-form pricing and step-by-step tree models behave as market inputs move.",
@@ -274,7 +280,7 @@ export const portfolio = {
     heading: "About me",
     paragraphs: [
       "Hi! I'm Daniel, I'm studying Mathematics at the University of Waterloo and enjoy working with data, machine learning, and quantitative modelling.",
-      "Outside of school, I enjoy photography as a creative outlet and shoot 35mm film whenever I travel or wander around the city. I also like baking and following the NBA. Click the album below to look through a few snapshots.",
+      "Outside of school, I enjoy photography as a creative outlet and shoot 35mm film whenever I travel or wander around the city. I also like baking and following the NBA. Click any frame below to view it full-size.",
     ],
     albums: [
       {

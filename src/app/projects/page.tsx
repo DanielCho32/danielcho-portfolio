@@ -8,7 +8,7 @@ import { ProjectsSection } from "@/components/ProjectsSection";
 export const metadata: Metadata = {
   title: `Projects — ${portfolio.person.name}`,
   description:
-    "Interactive demos and technical write-ups for Daniel Cho's NBA Prop Engine, Options Pricing Calculator, and data/ML projects.",
+    "Interactive demos and technical write-ups for Daniel Cho's NBA Prop Engine, Lighting-Invariant Cube Solver, and Options Pricing Calculator.",
 };
 
 export default function ProjectsPage() {

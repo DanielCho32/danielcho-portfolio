@@ -24,9 +24,9 @@ function ProjectCard({
       id={project.id}
       className="scroll-mt-20 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6"
     >
-      <div className="grid gap-7 lg:grid-cols-[0.78fr_1.45fr] lg:items-start">
+      <div className="grid gap-7 xl:grid-cols-[0.78fr_1.45fr] xl:items-start">
         {/* Left: Structured write-up with Summary / Technical toggle */}
-        <div className="flex h-full min-w-0 flex-col justify-between">
+        <div className="flex min-w-0 flex-col justify-between xl:sticky xl:top-20">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs">

@@ -13,7 +13,7 @@ export default function HomePage() {
     <div id="top" className="flex min-h-screen flex-col">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 sm:px-6">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6">
         {/* Hero */}
         <section className="py-16 sm:py-24">
           <h1 className="font-display text-4xl font-medium tracking-[-0.02em] text-[var(--ink)] sm:text-5xl">
@@ -67,13 +67,20 @@ export default function HomePage() {
               href={portfolio.contact.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-0.5 font-medium text-[var(--ink)] transition-colors hover:text-[var(--accent)] sm:min-h-0"
+              className="no-print inline-flex min-h-[44px] items-center gap-0.5 font-medium text-[var(--ink)] transition-colors hover:text-[var(--accent)] sm:min-h-0"
             >
               GitHub
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </div>
+
+          <p className="mt-2 hidden font-mono-clean text-xs text-[var(--ink-muted)] print:block">
+            dcho.ca · {portfolio.contact.github.replace(/^https?:\/\//, "")}
+            {hasLinkedIn
+              ? ` · ${portfolio.contact.linkedin.replace(/^https?:\/\//, "")}`
+              : ""}
+          </p>
         </section>
 
         {/* Featured Projects Preview -> Dedicated /projects page */}
@@ -103,7 +110,7 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {portfolio.projects.map((project) => (
               <Link
                 key={project.id}
@@ -125,14 +132,19 @@ export default function HomePage() {
                   <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">
                     {project.shortSummary}
                   </p>
+                  {project.proof && (
+                    <p className="mt-3 font-mono-clean text-xs text-[var(--ink)] tabular-nums">
+                      {project.proof}
+                    </p>
+                  )}
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--border)] pt-3 text-xs">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-[var(--border)] pt-3 text-xs">
                   <span className="font-mono-clean text-[var(--ink-faint)]">
                     {project.stack.slice(0, 3).join(" · ")}
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[var(--accent)]">
-                    Interactive demo
+                    Try demo
                     <ArrowRight
                       className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                       aria-hidden="true"
@@ -151,7 +163,7 @@ export default function HomePage() {
       </main>
 
       <footer className="border-t border-[var(--border)]">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-5 text-xs text-[var(--ink-faint)] sm:px-6">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5 text-xs text-[var(--ink-faint)] sm:px-6">
           <p className="tabular-nums">
             © {new Date().getFullYear()} {portfolio.person.name}
           </p>

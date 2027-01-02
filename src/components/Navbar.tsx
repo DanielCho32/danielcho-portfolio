@@ -60,7 +60,7 @@ export function Navbar() {
     <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-sm">
       <div
         className={`mx-auto flex min-h-14 items-center justify-between gap-3 px-4 sm:px-6 ${
-          isProjects ? "max-w-6xl" : "max-w-4xl"
+          isProjects ? "max-w-6xl" : "max-w-5xl"
         }`}
       >
         <Link
@@ -76,17 +76,24 @@ export function Navbar() {
             className="flex items-center gap-1 text-xs sm:gap-5 sm:text-sm"
           >
             {navItems.map((item) => {
-              const isActive =
-                (item.href === "/projects" && isProjects) ||
-                (isHome &&
-                  item.sectionId !== null &&
-                  activeSection === item.sectionId);
+              const isRouteActive = item.href === "/projects" && isProjects;
+              const isSectionActive =
+                isHome &&
+                item.sectionId !== null &&
+                activeSection === item.sectionId;
+              const isActive = isRouteActive || isSectionActive;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded px-1.5 transition-colors sm:min-h-0 sm:px-0 ${
+                  aria-current={
+                    isRouteActive
+                      ? "page"
+                      : isSectionActive && item.href !== "/projects"
+                        ? "location"
+                        : undefined
+                  }
+                  className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded px-2 transition-colors sm:min-h-0 sm:px-0 ${
                     isActive
                       ? "font-medium text-[var(--accent)]"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
